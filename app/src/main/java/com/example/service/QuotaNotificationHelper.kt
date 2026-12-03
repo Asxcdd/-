@@ -16,14 +16,16 @@ import com.example.data.QuotaStatusSnapshot
 
 object QuotaNotificationHelper {
     const val CHANNEL_ID = "family_quota_status_channel"
+    const val ALERT_CHANNEL_ID = "family_quota_alerts_channel"
     const val MONITOR_NOTIFICATION_ID = 1001
     const val VPN_NOTIFICATION_ID = 1002
+    const val ALERT_75_NOTIFICATION_ID = 1003
+    const val ALERT_90_NOTIFICATION_ID = 1004
 
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
-            val existing = manager.getNotificationChannel(CHANNEL_ID)
-            if (existing == null) {
+            if (manager.getNotificationChannel(CHANNEL_ID) == null) {
                 val channel = NotificationChannel(
                     CHANNEL_ID,
                     context.getString(R.string.notification_channel_name),
@@ -35,6 +37,17 @@ object QuotaNotificationHelper {
                     setSound(null, null)
                 }
                 manager.createNotificationChannel(channel)
+            }
+            if (manager.getNotificationChannel(ALERT_CHANNEL_ID) == null) {
+                val alertChannel = NotificationChannel(
+                    ALERT_CHANNEL_ID,
+                    "تنبيهات استهلاك الباقة",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "إشعارات تحذيرية عند الوصول إلى 75% و90% من حد الباقة."
+                    setShowBadge(true)
+                }
+                manager.createNotificationChannel(alertChannel)
             }
         }
     }
@@ -101,9 +114,19 @@ object QuotaNotificationHelper {
         }
 
         val text = if (isBlocking) {
-            "جدار الحماية المحلي (10.0.0.2) نشط ويمنع اتصال جميع التطبيقات."
+            "جدار الحماية نشط ويمنع اتصال الإنترنت عن جميع التطبيقات والمواقع."
         } else {
-            "جيجاتك VPN نشط • الإنترنت يعمل بالسرعة الكاملة."
+            buildString {
+                append("جيجاتك VPN نشط")
+                if (snapshot.speedLimitKbps > 0L) {
+                    append(" • تحديد السرعة: ${snapshot.speedLimitKbps} ك.بت/ث")
+                } else {
+                    append(" • السرعة الكاملة")
+                }
+                if (snapshot.blockedPackages.isNotEmpty()) {
+                    append(" • محظور: ${snapshot.blockedPackages.size} تطبيق")
+                }
+            }
         }
 
         return NotificationCompat.Builder(context, CHANNEL_ID)
@@ -120,6 +143,43 @@ object QuotaNotificationHelper {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(createMainPendingIntent(context))
             .build()
+    }
+
+    fun notifyQuotaThresholdAlert(
+        context: Context,
+        level: com.example.data.QuotaAlertLevel,
+        snapshot: QuotaStatusSnapshot
+    ) {
+        ensureChannel(context)
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val remainingText = DataFormatter.formatBytes(snapshot.remainingBytes)
+        val usedText = DataFormatter.formatBytes(snapshot.usedBytes)
+        val limitText = DataFormatter.formatMb(snapshot.quotaLimitMb)
+
+        val (notificationId, title, body) = when (level) {
+            com.example.data.QuotaAlertLevel.WARNING_75 -> Triple(
+                ALERT_75_NOTIFICATION_ID,
+                "تنبيه الباقة: استهلكت 75% من حدك",
+                "المستهلك $usedText من أصل $limitText • المتبقي $remainingText."
+            )
+            com.example.data.QuotaAlertLevel.WARNING_90 -> Triple(
+                ALERT_90_NOTIFICATION_ID,
+                "تحذير عاجل: اقتربت الباقة من الانتهاء (90%)",
+                "المتبقي $remainingText فقط من أصل $limitText. سيتم قطع الإنترنت تلقائياً عند 100%."
+            )
+        }
+
+        val notification = NotificationCompat.Builder(context, ALERT_CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_sys_warning)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(createMainPendingIntent(context))
+            .build()
+
+        manager.notify(notificationId, notification)
     }
 
     fun notifyMonitorUpdate(context: Context, snapshot: QuotaStatusSnapshot) {

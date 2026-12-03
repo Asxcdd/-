@@ -1,0 +1,1846 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>جيجاتك • لوحة إدارة العائلة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Tahoma', 'Arial', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Cairo', 'Tahoma', Arial, sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-900 dark:bg-[#070B14] dark:text-slate-100 transition-colors duration-200 antialiased">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 left-4 right-4 sm:right-auto sm:left-4 sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Lock Screen -->
+  <section id="lock-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-2xl p-7 sm:p-8">
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="w-16 h-16 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center mb-4">
+          <svg class="w-8 h-8 text-cyan-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <span class="text-xs font-bold tracking-wide px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 mb-2">لوحة التحكم المحمية</span>
+        <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white">جيجاتك — إدارة الباقات</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">أدخل رمز الإدارة السري (PIN) للوصول إلى حسابات العائلة</p>
+      </div>
+
+      <form id="lock-form" class="space-y-4">
+        <div>
+          <label for="admin-pin-input" class="block text-sm font-bold mb-2 text-slate-700 dark:text-slate-200">رمز الإدارة (PIN)</label>
+          <div class="relative">
+            <input
+              id="admin-pin-input"
+              type="password"
+              inputmode="numeric"
+              autocomplete="current-password"
+              placeholder="أدخل رمز الإدارة"
+              class="w-full rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-300 dark:border-slate-700 px-4 py-3.5 pl-12 text-base focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              required
+            />
+            <button
+              type="button"
+              id="toggle-pin-visibility"
+              aria-label="إظهار أو إخفاء الرمز"
+              class="absolute left-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+            >
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <p id="lock-error" class="hidden text-sm font-semibold text-rose-500 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3.5 py-2.5"></p>
+
+        <button
+          type="submit"
+          class="w-full rounded-xl bg-cyan-500 hover:bg-cyan-600 active:scale-[0.99] text-slate-950 font-extrabold py-3.5 text-base shadow-lg shadow-cyan-500/20 transition"
+        >
+          فتح لوحة الإدارة
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Main Dashboard -->
+  <div id="dashboard-screen" class="hidden min-h-screen flex flex-col">
+    <!-- Top Navbar -->
+    <header class="sticky top-0 z-30 backdrop-blur-md bg-white/85 dark:bg-[#0B1120]/85 border-b border-slate-200 dark:border-slate-800">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-500 to-emerald-500 flex items-center justify-center shadow-md shadow-cyan-500/20">
+            <svg class="w-6 h-6 text-slate-950" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-xl font-extrabold text-slate-900 dark:text-white">جيجاتك</h1>
+              <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                مباشر كل ٥ ثوانٍ
+              </span>
+            </div>
+            <p id="last-refresh-label" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">جاري الاتصال بقاعدة البيانات...</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="open-app-config-modal-btn"
+            type="button"
+            class="inline-flex items-center gap-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 border border-amber-500/25 font-extrabold px-3.5 py-2.5 text-sm transition"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span class="hidden sm:inline">تحديثات التطبيق</span>
+          </button>
+
+          <button
+            id="open-add-modal-btn"
+            type="button"
+            class="inline-flex items-center gap-2 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-slate-950 font-extrabold px-4 py-2.5 text-sm shadow-md shadow-cyan-500/20 transition"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            إضافة مستخدم جديد
+          </button>
+
+          <button
+            id="manual-refresh-btn"
+            type="button"
+            title="تحديث الآن"
+            class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#162033] dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 transition"
+          >
+            <svg id="refresh-icon" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+
+          <button
+            id="theme-toggle-btn"
+            type="button"
+            title="تبديل المظهر الداكن / الفاتح"
+            class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#162033] dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 transition"
+          >
+            <svg id="theme-sun-icon" class="w-5 h-5 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <svg id="theme-moon-icon" class="w-5 h-5 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+          </button>
+
+          <button
+            id="lock-dashboard-btn"
+            type="button"
+            title="قفل لوحة الإدارة"
+            class="inline-flex items-center gap-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 px-3 py-2.5 text-sm font-bold transition"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+            <span class="hidden sm:inline">قفل</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">إجمالي المستخدمين</p>
+          <p id="stat-total-users" class="text-2xl font-extrabold mt-1 tabular-nums">0</p>
+        </div>
+        <div class="rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">نشط (النت يعمل)</p>
+          <p id="stat-active-users" class="text-2xl font-extrabold text-emerald-500 mt-1 tabular-nums">0</p>
+        </div>
+        <div class="rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">متوقف / منتهي</p>
+          <p id="stat-blocked-users" class="text-2xl font-extrabold text-rose-500 mt-1 tabular-nums">0</p>
+        </div>
+        <div class="rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">إجمالي الاستهلاك</p>
+          <p id="stat-total-used" class="text-2xl font-extrabold text-cyan-500 mt-1 tabular-nums">0 MB</p>
+        </div>
+      </div>
+
+      <!-- Search Bar -->
+      <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <div class="relative flex-1 max-w-md">
+          <input
+            id="search-input"
+            type="text"
+            placeholder="ابحث باسم المستخدم..."
+            class="w-full rounded-xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 px-4 py-2.5 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"
+          />
+          <svg class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400">
+          يتم تطبيق التغييرات فوراً على أجهزة الأندرويد والكمبيوتر المتصلة بنفس الحساب.
+        </p>
+      </div>
+
+      <!-- Users Grid -->
+      <div id="users-loading" class="py-16 text-center text-slate-500 dark:text-slate-400">
+        <div class="w-10 h-10 border-4 border-cyan-500/30 border-t-cyan-500 rounded-full animate-spin mx-auto mb-3"></div>
+        <p class="text-sm font-semibold">جاري تحميل حسابات العائلة...</p>
+      </div>
+
+      <div id="users-empty" class="hidden rounded-3xl bg-white dark:bg-[#0F172A] border border-dashed border-slate-300 dark:border-slate-700 p-12 text-center">
+        <p class="text-lg font-bold text-slate-700 dark:text-slate-200 mb-1">لا يوجد مستخدمون حالياً</p>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">ابدأ بإضافة أول مستخدم لمتابعة استهلاك الواي فاي والكمبيوتر.</p>
+        <button
+          id="empty-add-user-btn"
+          type="button"
+          class="inline-flex items-center gap-2 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-slate-950 font-extrabold px-5 py-2.5 text-sm"
+        >
+          إضافة مستخدم جديد
+        </button>
+      </div>
+
+      <div id="users-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5"></div>
+    </main>
+  </div>
+
+  <!-- Add User Modal -->
+  <div id="add-user-modal" class="hidden fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-2xl p-6 my-auto">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">إضافة مستخدم جديد</h2>
+        <button id="close-add-modal-btn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="add-user-form" class="space-y-4">
+        <div>
+          <label for="new-username" class="block text-sm font-bold mb-1.5">اسم المستخدم (إنجليزي بدون مسافات)</label>
+          <input
+            id="new-username"
+            type="text"
+            dir="ltr"
+            placeholder="أدخل اسم المستخدم بالإنجليزية"
+            class="w-full rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm text-left focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            required
+          />
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">مسموح فقط بالأحرف الإنجليزية والأرقام و (_) و (-) من ٢ إلى ٣٢ حرفاً.</p>
+        </div>
+
+        <div>
+          <label for="new-password" class="block text-sm font-bold mb-1.5">كلمة المرور</label>
+          <input
+            id="new-password"
+            type="text"
+            dir="ltr"
+            placeholder="أدخل كلمة المرور"
+            class="w-full rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm text-left focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            required
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="new-quota-gb" class="block text-sm font-bold mb-1.5">الباقة (GB)</label>
+            <input
+              id="new-quota-gb"
+              type="number"
+              step="0.1"
+              min="0.01"
+              value="5"
+              dir="ltr"
+              class="w-full rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm text-left focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              required
+            />
+          </div>
+          <div>
+            <label for="new-speed-limit" class="block text-sm font-bold mb-1.5">تحديد السرعة (kbps)</label>
+            <input
+              id="new-speed-limit"
+              type="number"
+              min="0"
+              step="64"
+              value="0"
+              dir="ltr"
+              placeholder="0 = غير محدود"
+              class="w-full rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm text-left focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            />
+          </div>
+        </div>
+        <p id="new-quota-preview" class="text-xs font-semibold text-cyan-600 dark:text-cyan-400 -mt-2 tabular-nums">سيتم حفظها كـ 5120 ميجابايت</p>
+
+        <div>
+          <label for="new-admin-pin" class="block text-sm font-bold mb-1.5">رمز حماية إعدادات الجهاز (admin_pin اختياري)</label>
+          <input
+            id="new-admin-pin"
+            type="text"
+            inputmode="numeric"
+            dir="ltr"
+            placeholder="أدخل رمزاً رقمياً (اتركه فارغاً بدون قفل)"
+            class="w-full rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm text-left focus:outline-none focus:ring-2 focus:ring-cyan-500"
+          />
+        </div>
+
+        <p id="add-user-error" class="hidden text-xs font-semibold text-rose-500 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3 py-2"></p>
+
+        <div class="flex gap-2.5 pt-2">
+          <button
+            id="add-user-submit-btn"
+            type="submit"
+            class="flex-1 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-slate-950 font-extrabold py-3 text-sm transition"
+          >
+            حفظ وإضافة المستخدم
+          </button>
+          <button
+            id="cancel-add-modal-btn"
+            type="button"
+            class="rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold px-4 py-3 text-sm transition"
+          >
+            إلغاء
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Quota, Password, Speed Limit, Admin PIN & Blocked Apps Modal -->
+  <div id="edit-user-modal" class="hidden fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-lg rounded-3xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-2xl p-6 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">
+          إعدادات وسياسات <span id="edit-modal-username" class="text-cyan-500"></span>
+        </h2>
+        <button id="close-edit-modal-btn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="edit-user-form" class="space-y-4">
+        <div>
+          <label for="edit-quota-mb" class="block text-sm font-bold mb-1.5">الحد الأقصى للباقة (بالميجابايت MB)</label>
+          <input
+            id="edit-quota-mb"
+            type="number"
+            min="0"
+            step="1"
+            dir="ltr"
+            class="w-full rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm text-left focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            required
+          />
+          <div class="flex flex-wrap gap-2 mt-2">
+            <button type="button" data-gb-preset="1" class="preset-gb-btn text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-cyan-500/20">1 جيجا</button>
+            <button type="button" data-gb-preset="2" class="preset-gb-btn text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-cyan-500/20">2 جيجا</button>
+            <button type="button" data-gb-preset="5" class="preset-gb-btn text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-cyan-500/20">5 جيجا</button>
+            <button type="button" data-gb-preset="10" class="preset-gb-btn text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-cyan-500/20">10 جيجا</button>
+            <button type="button" data-gb-preset="20" class="preset-gb-btn text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-cyan-500/20">20 جيجا</button>
+          </div>
+          <p id="edit-quota-gb-hint" class="text-xs font-semibold text-cyan-600 dark:text-cyan-400 mt-1.5 tabular-nums"></p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="edit-password" class="block text-sm font-bold mb-1.5">كلمة المرور</label>
+            <input
+              id="edit-password"
+              type="text"
+              dir="ltr"
+              class="w-full rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm text-left focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              required
+            />
+          </div>
+
+          <div>
+            <label for="edit-admin-pin" class="block text-sm font-bold mb-1.5">رمز حماية الجهاز (admin_pin)</label>
+            <input
+              id="edit-admin-pin"
+              type="text"
+              inputmode="numeric"
+              dir="ltr"
+              placeholder="اتركه فارغاً للتعطيل"
+              class="w-full rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm text-left focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            />
+          </div>
+        </div>
+
+        <!-- Speed Limiter -->
+        <div class="rounded-2xl bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-slate-700/70 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="edit-speed-limit" class="text-sm font-bold">تحديد السرعة (speed_limit_kbps)</label>
+            <span id="edit-speed-hint" class="text-xs font-bold text-amber-500 tabular-nums">غير محدودة</span>
+          </div>
+          <input
+            id="edit-speed-limit"
+            type="number"
+            min="0"
+            step="64"
+            dir="ltr"
+            placeholder="0 = سرعة غير محدودة"
+            class="w-full rounded-xl bg-white dark:bg-[#0F172A] border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-sm text-left focus:outline-none focus:ring-2 focus:ring-amber-500"
+          />
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-speed-preset="0" class="preset-speed-btn text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25">مفتوحة (0)</button>
+            <button type="button" data-speed-preset="512" class="preset-speed-btn text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-amber-500/20">512 kbps</button>
+            <button type="button" data-speed-preset="1024" class="preset-speed-btn text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-amber-500/20">1 Mbps</button>
+            <button type="button" data-speed-preset="2048" class="preset-speed-btn text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-amber-500/20">2 Mbps</button>
+            <button type="button" data-speed-preset="5120" class="preset-speed-btn text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-amber-500/20">5 Mbps</button>
+          </div>
+        </div>
+
+        <!-- Blocked Packages -->
+        <div class="rounded-2xl bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-slate-700/70 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="edit-blocked-packages" class="text-sm font-bold">التطبيقات المحظورة (blocked_packages)</label>
+            <span id="edit-blocked-count" class="text-xs font-bold text-rose-500">0 تطبيق</span>
+          </div>
+
+          <div id="edit-popular-apps" class="flex flex-wrap gap-1.5"></div>
+
+          <div id="edit-top-apps-picker" class="hidden space-y-1.5 pt-1 border-t border-slate-200 dark:border-slate-700/60">
+            <p class="text-xs font-bold text-slate-500 dark:text-slate-400">من أكثر التطبيقات استهلاكاً لهذا المستخدم:</p>
+            <div id="edit-top-apps-chips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div id="edit-installed-apps-picker" class="hidden space-y-2 pt-2 border-t border-slate-200 dark:border-slate-700/60">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs font-bold text-slate-500 dark:text-slate-400">التطبيقات المثبتة على الجهاز:</p>
+              <span id="edit-installed-apps-count" class="text-[11px] font-bold text-cyan-500"></span>
+            </div>
+            <input
+              id="edit-installed-apps-search"
+              type="search"
+              placeholder="ابحث باسم التطبيق المثبت أو الحزمة..."
+              class="w-full rounded-xl bg-white dark:bg-[#0F172A] border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            />
+            <div id="edit-installed-apps-chips" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-0.5"></div>
+          </div>
+
+          <textarea
+            id="edit-blocked-packages"
+            rows="3"
+            dir="ltr"
+            placeholder="com.google.android.youtube&#10;com.zhiliaoapp.musically"
+            class="w-full rounded-xl bg-white dark:bg-[#0F172A] border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-mono text-left focus:outline-none focus:ring-2 focus:ring-rose-500"
+          ></textarea>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">أدخل أسماء الحزم أو نطاقات المواقع (كل عنصر في سطر). عند حظر أي تطبيق تُحظر جميع مواقعه المرتبطة على المتصفحات تلقائياً.</p>
+        </div>
+
+        <p id="edit-user-error" class="hidden text-xs font-semibold text-rose-500 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3 py-2"></p>
+
+        <div class="flex gap-2.5 pt-2">
+          <button
+            id="edit-user-submit-btn"
+            type="submit"
+            class="flex-1 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-slate-950 font-extrabold py-3 text-sm transition"
+          >
+            حفظ التعديلات
+          </button>
+          <button
+            id="cancel-edit-modal-btn"
+            type="button"
+            class="rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold px-4 py-3 text-sm transition"
+          >
+            إلغاء
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- App Config / Update Manager Modal -->
+  <div id="app-config-modal" class="hidden fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-lg rounded-3xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-2xl p-6 my-auto">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">إدارة تحديثات التطبيق (app_config)</h2>
+        <button id="close-app-config-modal-btn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="app-config-form" class="space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="cfg-version-code" class="block text-sm font-bold mb-1.5">رقم الإصدار (latest_version_code)</label>
+            <input
+              id="cfg-version-code"
+              type="number"
+              min="1"
+              step="1"
+              dir="ltr"
+              placeholder="2"
+              class="w-full rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm text-left focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              required
+            />
+          </div>
+          <div>
+            <label for="cfg-version-name" class="block text-sm font-bold mb-1.5">اسم الإصدار (latest_version_name)</label>
+            <input
+              id="cfg-version-name"
+              type="text"
+              dir="ltr"
+              placeholder="1.1.0"
+              class="w-full rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm text-left focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              required
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="cfg-apk-url" class="block text-sm font-bold mb-1.5">رابط ملف APK المباشر (apk_url)</label>
+          <input
+            id="cfg-apk-url"
+            type="url"
+            dir="ltr"
+            placeholder="https://github.com/.../releases/download/.../app.apk"
+            class="w-full rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm text-left focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            required
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 items-end">
+          <div>
+            <label for="cfg-apk-size" class="block text-sm font-bold mb-1.5">حجم التحديث (apk_size_mb)</label>
+            <input
+              id="cfg-apk-size"
+              type="number"
+              min="0"
+              step="0.01"
+              dir="ltr"
+              placeholder="15.4"
+              class="w-full rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm text-left focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            />
+          </div>
+          <label class="flex items-center gap-2.5 rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 cursor-pointer">
+            <input id="cfg-force-update" type="checkbox" class="w-4 h-4 accent-rose-500" />
+            <span class="text-sm font-bold text-slate-700 dark:text-slate-200">تحديث إجباري (force_update)</span>
+          </label>
+        </div>
+
+        <div>
+          <label for="cfg-update-notes" class="block text-sm font-bold mb-1.5">ملاحظات التحديث (update_notes)</label>
+          <textarea
+            id="cfg-update-notes"
+            rows="3"
+            placeholder="تحسينات في الأداء وإصلاح الأخطاء..."
+            class="w-full rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"
+          ></textarea>
+        </div>
+
+        <p id="app-config-error" class="hidden text-xs font-semibold text-rose-500 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3 py-2"></p>
+
+        <div class="flex gap-2.5 pt-2">
+          <button
+            id="app-config-submit-btn"
+            type="submit"
+            class="flex-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold py-3 text-sm transition"
+          >
+            نشر إعدادات التحديث
+          </button>
+          <button
+            id="cancel-app-config-btn"
+            type="button"
+            class="rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold px-4 py-3 text-sm transition"
+          >
+            إلغاء
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="delete-modal" class="hidden fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-2xl p-6 text-center">
+      <div class="w-14 h-14 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center mx-auto mb-4">
+        <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+        </svg>
+      </div>
+      <h2 class="text-lg font-extrabold text-slate-900 dark:text-white mb-1">تأكيد حذف المستخدم</h2>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">
+        هل أنت متأكد من حذف الحساب <span id="delete-modal-username" class="font-bold text-rose-500"></span> نهائياً؟
+      </p>
+      <div class="flex gap-2.5">
+        <button
+          id="confirm-delete-btn"
+          type="button"
+          class="flex-1 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-extrabold py-2.5 text-sm transition"
+        >
+          نعم، حذف الحساب
+        </button>
+        <button
+          id="cancel-delete-btn"
+          type="button"
+          class="flex-1 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold py-2.5 text-sm transition"
+        >
+          إلغاء
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const FIREBASE_BASE_URL = 'https://limit-app-fb76a-default-rtdb.europe-west1.firebasedatabase.app';
+      const ADMIN_PIN = '998877';
+      const SESSION_KEY = 'gigatak_admin_unlocked';
+      const THEME_KEY = 'gigatak_admin_theme';
+      const POLL_INTERVAL_MS = 5000;
+      const USERNAME_REGEX = /^[a-zA-Z0-9_-]{2,32}$/;
+      const POPULAR_APPS = [
+        { label: 'يوتيوب', pkg: 'com.google.android.youtube' },
+        { label: 'تيك توك', pkg: 'com.zhiliaoapp.musically' },
+        { label: 'إنستجرام', pkg: 'com.instagram.android' },
+        { label: 'فيسبوك', pkg: 'com.facebook.katana' },
+        { label: 'واتساب', pkg: 'com.whatsapp' },
+        { label: 'سناب شات', pkg: 'com.snapchat.android' },
+        { label: 'تيليجرام', pkg: 'org.telegram.messenger' },
+        { label: 'نتفليكس', pkg: 'com.netflix.mediaclient' },
+        { label: 'ببجي', pkg: 'com.tencent.ig' },
+        { label: 'روبلوكس', pkg: 'com.roblox.client' },
+      ];
+
+      let usersCache = {};
+      let appConfigCache = {};
+      let visiblePasswords = new Set();
+      let expandedTopAppsUsers = new Set();
+      let pollTimerId = null;
+      let editingUsername = null;
+      let deletingUsername = null;
+      let isInitialLoad = true;
+
+      // DOM Elements
+      const lockScreen = document.getElementById('lock-screen');
+      const dashboardScreen = document.getElementById('dashboard-screen');
+      const lockForm = document.getElementById('lock-form');
+      const pinInput = document.getElementById('admin-pin-input');
+      const togglePinBtn = document.getElementById('toggle-pin-visibility');
+      const lockError = document.getElementById('lock-error');
+      const lockDashboardBtn = document.getElementById('lock-dashboard-btn');
+
+      const usersGrid = document.getElementById('users-grid');
+      const usersLoading = document.getElementById('users-loading');
+      const usersEmpty = document.getElementById('users-empty');
+      const lastRefreshLabel = document.getElementById('last-refresh-label');
+      const searchInput = document.getElementById('search-input');
+
+      const statTotalUsers = document.getElementById('stat-total-users');
+      const statActiveUsers = document.getElementById('stat-active-users');
+      const statBlockedUsers = document.getElementById('stat-blocked-users');
+      const statTotalUsed = document.getElementById('stat-total-used');
+
+      const themeToggleBtn = document.getElementById('theme-toggle-btn');
+      const manualRefreshBtn = document.getElementById('manual-refresh-btn');
+      const refreshIcon = document.getElementById('refresh-icon');
+
+      // Add Modal Elements
+      const addModal = document.getElementById('add-user-modal');
+      const addForm = document.getElementById('add-user-form');
+      const newUsernameInput = document.getElementById('new-username');
+      const newPasswordInput = document.getElementById('new-password');
+      const newQuotaGbInput = document.getElementById('new-quota-gb');
+      const newSpeedLimitInput = document.getElementById('new-speed-limit');
+      const newAdminPinInput = document.getElementById('new-admin-pin');
+      const newQuotaPreview = document.getElementById('new-quota-preview');
+      const addUserError = document.getElementById('add-user-error');
+      const addUserSubmitBtn = document.getElementById('add-user-submit-btn');
+
+      // Edit Modal Elements
+      const editModal = document.getElementById('edit-user-modal');
+      const editForm = document.getElementById('edit-user-form');
+      const editModalUsername = document.getElementById('edit-modal-username');
+      const editQuotaMbInput = document.getElementById('edit-quota-mb');
+      const editQuotaGbHint = document.getElementById('edit-quota-gb-hint');
+      const editPasswordInput = document.getElementById('edit-password');
+      const editAdminPinInput = document.getElementById('edit-admin-pin');
+      const editSpeedLimitInput = document.getElementById('edit-speed-limit');
+      const editSpeedHint = document.getElementById('edit-speed-hint');
+      const editPopularApps = document.getElementById('edit-popular-apps');
+      const editTopAppsPicker = document.getElementById('edit-top-apps-picker');
+      const editTopAppsChips = document.getElementById('edit-top-apps-chips');
+      const editInstalledAppsPicker = document.getElementById('edit-installed-apps-picker');
+      const editInstalledAppsCount = document.getElementById('edit-installed-apps-count');
+      const editInstalledAppsSearch = document.getElementById('edit-installed-apps-search');
+      const editInstalledAppsChips = document.getElementById('edit-installed-apps-chips');
+      const editBlockedPackagesInput = document.getElementById('edit-blocked-packages');
+      const editBlockedCount = document.getElementById('edit-blocked-count');
+      const editUserError = document.getElementById('edit-user-error');
+      const editUserSubmitBtn = document.getElementById('edit-user-submit-btn');
+
+      // App Config Modal Elements
+      const appConfigModal = document.getElementById('app-config-modal');
+      const appConfigForm = document.getElementById('app-config-form');
+      const cfgVersionCodeInput = document.getElementById('cfg-version-code');
+      const cfgVersionNameInput = document.getElementById('cfg-version-name');
+      const cfgApkUrlInput = document.getElementById('cfg-apk-url');
+      const cfgApkSizeInput = document.getElementById('cfg-apk-size');
+      const cfgForceUpdateInput = document.getElementById('cfg-force-update');
+      const cfgUpdateNotesInput = document.getElementById('cfg-update-notes');
+      const appConfigError = document.getElementById('app-config-error');
+      const appConfigSubmitBtn = document.getElementById('app-config-submit-btn');
+
+      // Delete Modal Elements
+      const deleteModal = document.getElementById('delete-modal');
+      const deleteModalUsername = document.getElementById('delete-modal-username');
+      const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+
+      // ---------------------------------------------------------------------
+      // Theme Management
+      // ---------------------------------------------------------------------
+      function initTheme() {
+        const saved = localStorage.getItem(THEME_KEY);
+        if (saved === 'light') {
+          document.documentElement.classList.remove('dark');
+        } else {
+          document.documentElement.classList.add('dark');
+        }
+      }
+
+      themeToggleBtn.addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      });
+
+      // ---------------------------------------------------------------------
+      // Toast Notifications (Safe textContent)
+      // ---------------------------------------------------------------------
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const colorClasses = type === 'error'
+          ? 'bg-rose-600 text-white border-rose-500'
+          : 'bg-slate-900 dark:bg-emerald-600 text-white border-slate-700 dark:border-emerald-500';
+        toast.className = `pointer-events-auto rounded-2xl border px-4 py-3 text-sm font-bold shadow-xl transition-opacity duration-300 ${colorClasses}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      // ---------------------------------------------------------------------
+      // Formatting & Validation Helpers
+      // ---------------------------------------------------------------------
+      function formatMbOrGb(mbValue) {
+        const mb = Math.max(0, Number(mbValue) || 0);
+        if (mb >= 1024) {
+          return `${(mb / 1024).toFixed(2)} GB`;
+        }
+        return `${mb.toFixed(2)} MB`;
+      }
+
+      function formatQuotaLimit(mbValue) {
+        const mb = Math.max(0, Number(mbValue) || 0);
+        if (mb >= 1024) {
+          return `${(mb / 1024).toFixed(2)} GB`;
+        }
+        return `${Math.round(mb)} MB`;
+      }
+
+      function isValidUsername(username) {
+        return USERNAME_REGEX.test(String(username || '').trim());
+      }
+
+      function userEndpoint(username) {
+        return `${FIREBASE_BASE_URL}/users/${encodeURIComponent(username)}.json`;
+      }
+
+      function normalizeBlockedPackages(raw) {
+        if (!raw) return [];
+        if (Array.isArray(raw)) {
+          return Array.from(new Set(raw.map((v) => String(v || '').trim()).filter(Boolean)));
+        }
+        if (typeof raw === 'object') {
+          const out = [];
+          Object.entries(raw).forEach(([k, v]) => {
+            if (typeof v === 'string' && v.trim() && v.trim() !== 'true' && v.trim() !== 'false') {
+              out.push(v.trim());
+            } else if (v === true) {
+              out.push(k.replace(/_/g, '.').trim());
+            }
+          });
+          return Array.from(new Set(out.filter(Boolean)));
+        }
+        return Array.from(
+          new Set(
+            String(raw)
+              .split(/[,;\n]+/)
+              .map((s) => s.trim())
+              .filter(Boolean)
+          )
+        );
+      }
+
+      function normalizeTopApps(raw) {
+        if (!raw) return [];
+        const items = Array.isArray(raw)
+          ? raw
+          : typeof raw === 'object'
+            ? Object.values(raw)
+            : [];
+        return items
+          .filter((item) => item && typeof item === 'object')
+          .map((item) => ({
+            app_name: String(item.app_name || item.package_name || '').trim(),
+            package_name: String(item.package_name || '').trim(),
+            used_mb: Math.max(0, Number(item.used_mb) || 0),
+          }))
+          .filter((item) => item.package_name && item.app_name)
+          .sort((a, b) => b.used_mb - a.used_mb);
+      }
+
+      function normalizeInstalledApps(raw) {
+        if (!raw) return [];
+        const items = Array.isArray(raw)
+          ? raw
+          : typeof raw === 'object'
+            ? Object.values(raw)
+            : [];
+        return items
+          .filter((item) => item && typeof item === 'object')
+          .map((item) => ({
+            app_name: String(item.app_name || item.package_name || '').trim(),
+            package_name: String(item.package_name || '').trim(),
+          }))
+          .filter((item) => item.package_name && item.app_name);
+      }
+
+      function formatSpeedLabel(kbps) {
+        const val = Math.max(0, Math.round(Number(kbps) || 0));
+        if (val <= 0) return 'غير محدودة';
+        if (val >= 1024) {
+          return `${val} kbps (${(val / 1024).toFixed(1)} Mbps)`;
+        }
+        return `${val} kbps`;
+      }
+
+      // ---------------------------------------------------------------------
+      // Lock Screen & Session Auth
+      // ---------------------------------------------------------------------
+      function unlockDashboard() {
+        sessionStorage.setItem(SESSION_KEY, 'true');
+        lockScreen.classList.add('hidden');
+        dashboardScreen.classList.remove('hidden');
+        lockError.classList.add('hidden');
+        pinInput.value = '';
+        startPolling();
+      }
+
+      function lockDashboard() {
+        sessionStorage.removeItem(SESSION_KEY);
+        stopPolling();
+        visiblePasswords.clear();
+        dashboardScreen.classList.add('hidden');
+        lockScreen.classList.remove('hidden');
+        pinInput.focus();
+      }
+
+      togglePinBtn.addEventListener('click', () => {
+        pinInput.type = pinInput.type === 'password' ? 'text' : 'password';
+      });
+
+      lockForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (pinInput.value.trim() === ADMIN_PIN) {
+          unlockDashboard();
+        } else {
+          lockError.textContent = 'رمز الإدارة غير صحيح. حاول مرة أخرى.';
+          lockError.classList.remove('hidden');
+          pinInput.select();
+        }
+      });
+
+      lockDashboardBtn.addEventListener('click', lockDashboard);
+
+      // ---------------------------------------------------------------------
+      // Firebase REST Calls
+      // ---------------------------------------------------------------------
+      async function fetchUsers(manual = false) {
+        if (manual) {
+          refreshIcon.classList.add('animate-spin');
+        }
+        try {
+          const response = await fetch(`${FIREBASE_BASE_URL}/users.json`, {
+            cache: 'no-store',
+          });
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+          const data = await response.json();
+          usersCache = (data && typeof data === 'object' && !Array.isArray(data)) ? data : {};
+          isInitialLoad = false;
+          renderDashboard();
+
+          const timeStr = new Date().toLocaleTimeString('ar-EG', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          });
+          lastRefreshLabel.textContent = `آخر تحديث: ${timeStr}`;
+        } catch (err) {
+          lastRefreshLabel.textContent = 'تعذر التحديث من Firebase';
+          if (manual || isInitialLoad) {
+            showToast('فشل الاتصال بقاعدة بيانات Firebase', 'error');
+          }
+        } finally {
+          usersLoading.classList.add('hidden');
+          if (manual) {
+            setTimeout(() => refreshIcon.classList.remove('animate-spin'), 300);
+          }
+        }
+      }
+
+      async function patchUser(username, payload, successMessage) {
+        if (!isValidUsername(username)) {
+          showToast('اسم المستخدم غير صالح', 'error');
+          return false;
+        }
+        try {
+          const res = await fetch(userEndpoint(username), {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          showToast(successMessage, 'success');
+          await fetchUsers(false);
+          return true;
+        } catch (err) {
+          showToast('حدث خطأ أثناء تحديث البيانات في Firebase', 'error');
+          return false;
+        }
+      }
+
+      async function createOrUpdateUser(username, payload) {
+        if (!isValidUsername(username)) {
+          throw new Error('اسم المستخدم غير صالح');
+        }
+        const res = await fetch(userEndpoint(username), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+      }
+
+      async function removeUser(username) {
+        if (!isValidUsername(username)) return false;
+        try {
+          const res = await fetch(userEndpoint(username), { method: 'DELETE' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          showToast(`تم حذف المستخدم ${username}`, 'success');
+          await fetchUsers(false);
+          return true;
+        } catch (err) {
+          showToast('تعذر حذف المستخدم من Firebase', 'error');
+          return false;
+        }
+      }
+
+      function startPolling() {
+        stopPolling();
+        fetchUsers(true);
+        pollTimerId = setInterval(() => fetchUsers(false), POLL_INTERVAL_MS);
+      }
+
+      function stopPolling() {
+        if (pollTimerId !== null) {
+          clearInterval(pollTimerId);
+          pollTimerId = null;
+        }
+      }
+
+      manualRefreshBtn.addEventListener('click', () => fetchUsers(true));
+      searchInput.addEventListener('input', () => renderDashboard());
+
+      // ---------------------------------------------------------------------
+      // Safe DOM Rendering (Zero innerHTML interpolation of user data)
+      // ---------------------------------------------------------------------
+      function createSvgIcon(pathD, extraClass = 'w-4 h-4') {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', extraClass);
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2');
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('stroke-linecap', 'round');
+        path.setAttribute('stroke-linejoin', 'round');
+        path.setAttribute('d', pathD);
+        svg.appendChild(path);
+        return svg;
+      }
+
+      function renderDashboard() {
+        const entries = Object.entries(usersCache).filter(([, val]) => val && typeof val === 'object');
+        const query = searchInput.value.trim().toLowerCase();
+
+        // Update KPI Stats across all users
+        let activeCount = 0;
+        let blockedCount = 0;
+        let totalUsedMb = 0;
+
+        entries.forEach(([, user]) => {
+          const limitMb = Math.max(0, Number(user.quota_limit_mb) || 0);
+          const usedMb = Math.max(0, Number(user.used_mb) || 0);
+          const isActive = Boolean(user.is_active);
+          totalUsedMb += usedMb;
+          if (isActive && limitMb > 0 && usedMb < limitMb) {
+            activeCount += 1;
+          } else {
+            blockedCount += 1;
+          }
+        });
+
+        statTotalUsers.textContent = String(entries.length);
+        statActiveUsers.textContent = String(activeCount);
+        statBlockedUsers.textContent = String(blockedCount);
+        statTotalUsed.textContent = formatMbOrGb(totalUsedMb);
+
+        const filtered = entries
+          .filter(([uname]) => !query || uname.toLowerCase().includes(query))
+          .sort(([a], [b]) => a.localeCompare(b));
+
+        usersGrid.replaceChildren();
+
+        if (entries.length === 0) {
+          usersEmpty.classList.remove('hidden');
+          return;
+        }
+        usersEmpty.classList.add('hidden');
+
+        if (filtered.length === 0) {
+          const noMatch = document.createElement('div');
+          noMatch.className = 'col-span-full rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500';
+          noMatch.textContent = 'لا توجد نتائج مطابقة للبحث.';
+          usersGrid.appendChild(noMatch);
+          return;
+        }
+
+        filtered.forEach(([username, rawUser]) => {
+          const card = buildUserCard(username, rawUser);
+          usersGrid.appendChild(card);
+        });
+      }
+
+      function buildUserCard(username, user) {
+        const limitMb = Math.max(0, Number(user.quota_limit_mb ?? user.quota_mb) || 0);
+        const usedMb = Math.max(0, Number(user.used_mb) || 0);
+        const isActive = Boolean(user.is_active);
+        const password = String(user.password ?? '');
+        const adminPin = String(user.admin_pin ?? '').trim();
+        const speedLimitKbps = Math.max(0, Math.round(Number(user.speed_limit_kbps) || 0));
+        const blockedPackages = normalizeBlockedPackages(user.blocked_packages);
+        const topApps = normalizeTopApps(user.top_apps);
+
+        const hasRemaining = isActive && limitMb > 0 && usedMb < limitMb;
+        const pct = limitMb > 0 ? Math.min(100, Math.round((usedMb / limitMb) * 100)) : 100;
+
+        const card = document.createElement('article');
+        card.className = 'rounded-3xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 p-5 shadow-sm hover:shadow-md transition flex flex-col gap-4';
+
+        // Header Row: Avatar + Username + Status Badge
+        const topRow = document.createElement('div');
+        topRow.className = 'flex items-start justify-between gap-3';
+
+        const identityWrap = document.createElement('div');
+        identityWrap.className = 'flex items-center gap-3 min-w-0';
+
+        const avatar = document.createElement('div');
+        avatar.className = `w-11 h-11 rounded-2xl flex items-center justify-center font-extrabold text-base shrink-0 ${
+          hasRemaining ? 'bg-emerald-500/15 text-emerald-500' : 'bg-rose-500/15 text-rose-500'
+        }`;
+        avatar.textContent = username.slice(0, 2).toUpperCase();
+
+        const nameCol = document.createElement('div');
+        nameCol.className = 'min-w-0';
+
+        const nameEl = document.createElement('h3');
+        nameEl.className = 'text-lg font-extrabold text-slate-900 dark:text-white truncate';
+        nameEl.textContent = username;
+
+        // Password Row with Show/Hide Eye Button
+        const pwRow = document.createElement('div');
+        pwRow.className = 'flex items-center gap-1.5 mt-0.5';
+
+        const pwLabel = document.createElement('span');
+        pwLabel.className = 'text-xs text-slate-500 dark:text-slate-400';
+        pwLabel.textContent = 'كلمة المرور:';
+
+        const isPwShown = visiblePasswords.has(username);
+        const pwValue = document.createElement('span');
+        pwValue.className = 'text-xs font-mono font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#162033] px-2 py-0.5 rounded-md';
+        pwValue.dir = 'ltr';
+        pwValue.textContent = isPwShown ? password : '••••••••';
+
+        const eyeBtn = document.createElement('button');
+        eyeBtn.type = 'button';
+        eyeBtn.title = isPwShown ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور';
+        eyeBtn.className = 'p-1 rounded-md text-slate-400 hover:text-cyan-500 transition';
+        eyeBtn.appendChild(
+          createSvgIcon(
+            isPwShown
+              ? 'M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21'
+              : 'M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z',
+            'w-4 h-4'
+          )
+        );
+        eyeBtn.addEventListener('click', () => {
+          if (visiblePasswords.has(username)) {
+            visiblePasswords.delete(username);
+          } else {
+            visiblePasswords.add(username);
+          }
+          renderDashboard();
+        });
+
+        pwRow.append(pwLabel, pwValue, eyeBtn);
+        nameCol.append(nameEl, pwRow);
+        identityWrap.append(avatar, nameCol);
+
+        const statusBadge = document.createElement('span');
+        statusBadge.className = `shrink-0 inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1.5 rounded-full ${
+          hasRemaining
+            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25'
+            : 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25'
+        }`;
+        const dot = document.createElement('span');
+        dot.className = `w-2 h-2 rounded-full ${hasRemaining ? 'bg-emerald-500' : 'bg-rose-500'}`;
+        const statusText = document.createElement('span');
+        statusText.textContent = hasRemaining ? 'نشط (النت يعمل)' : 'متوقف / منتهي';
+        statusBadge.append(dot, statusText);
+
+        topRow.append(identityWrap, statusBadge);
+
+        // Progress Bar Section
+        const progressSection = document.createElement('div');
+        progressSection.className = 'rounded-2xl bg-slate-50 dark:bg-[#162033] p-3.5 space-y-2';
+
+        const progressHeader = document.createElement('div');
+        progressHeader.className = 'flex items-center justify-between text-xs font-bold';
+
+        const usageText = document.createElement('span');
+        usageText.className = 'tabular-nums text-slate-700 dark:text-slate-200';
+        usageText.dir = 'ltr';
+        usageText.textContent = `${formatMbOrGb(usedMb)} / ${formatQuotaLimit(limitMb)}`;
+
+        const pctBadge = document.createElement('span');
+        pctBadge.className = `tabular-nums ${
+          !hasRemaining ? 'text-rose-500' : pct >= 80 ? 'text-amber-500' : 'text-cyan-600 dark:text-cyan-400'
+        }`;
+        pctBadge.textContent = `${pct}% مستهلك`;
+
+        progressHeader.append(usageText, pctBadge);
+
+        const track = document.createElement('div');
+        track.className = 'w-full h-3 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden';
+
+        const bar = document.createElement('div');
+        const barColor = !hasRemaining ? 'bg-rose-500' : pct >= 80 ? 'bg-amber-500' : 'bg-gradient-to-l from-cyan-500 to-emerald-500';
+        bar.className = `h-full rounded-full transition-all duration-300 ${barColor}`;
+        bar.style.width = `${pct}%`;
+
+        track.appendChild(bar);
+        progressSection.append(progressHeader, track);
+
+        // Policy Badges Row (Speed Limit, Admin PIN, Blocked Apps count)
+        const policyRow = document.createElement('div');
+        policyRow.className = 'flex flex-wrap items-center gap-1.5';
+
+        const speedPill = document.createElement('span');
+        speedPill.className = speedLimitKbps > 0
+          ? 'text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20'
+          : 'text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#162033] text-slate-600 dark:text-slate-300';
+        speedPill.textContent = `السرعة: ${formatSpeedLabel(speedLimitKbps)}`;
+        policyRow.appendChild(speedPill);
+
+        const pinPill = document.createElement('span');
+        pinPill.className = adminPin
+          ? 'text-[11px] font-bold px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20'
+          : 'text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#162033] text-slate-500 dark:text-slate-400';
+        pinPill.textContent = adminPin ? `PIN: ${adminPin}` : 'بدون PIN';
+        policyRow.appendChild(pinPill);
+
+        const blockedPill = document.createElement('span');
+        blockedPill.className = blockedPackages.length > 0
+          ? 'text-[11px] font-bold px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/20'
+          : 'text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#162033] text-slate-500 dark:text-slate-400';
+        blockedPill.textContent = blockedPackages.length > 0
+          ? `محظور: ${blockedPackages.length} تطبيق`
+          : 'لا يوجد حظر تطبيقات';
+        policyRow.appendChild(blockedPill);
+
+        // Quick Quota Controls (+1 GB, +5 GB, Edit/Policy)
+        const quickRow = document.createElement('div');
+        quickRow.className = 'flex flex-wrap items-center gap-2';
+
+        const add1GbBtn = document.createElement('button');
+        add1GbBtn.type = 'button';
+        add1GbBtn.className = 'flex-1 min-w-[85px] rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 py-2 px-2.5 text-xs font-extrabold transition';
+        add1GbBtn.textContent = '+1 جيجا';
+        add1GbBtn.addEventListener('click', () => {
+          patchUser(
+            username,
+            { quota_limit_mb: Math.round(limitMb + 1024) },
+            `تمت إضافة 1 جيجابايت لحساب ${username}`
+          );
+        });
+
+        const add5GbBtn = document.createElement('button');
+        add5GbBtn.type = 'button';
+        add5GbBtn.className = 'flex-1 min-w-[85px] rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 py-2 px-2.5 text-xs font-extrabold transition';
+        add5GbBtn.textContent = '+5 جيجا';
+        add5GbBtn.addEventListener('click', () => {
+          patchUser(
+            username,
+            { quota_limit_mb: Math.round(limitMb + 5120) },
+            `تمت إضافة 5 جيجابايت لحساب ${username}`
+          );
+        });
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'flex-1 min-w-[125px] rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 py-2 px-2.5 text-xs font-extrabold transition';
+        editBtn.textContent = 'تعديل / السياسات';
+        editBtn.addEventListener('click', () => openEditModal(username, user));
+
+        quickRow.append(add1GbBtn, add5GbBtn, editBtn);
+
+        card.append(topRow, progressSection, policyRow);
+
+        // Blocked Packages Chips Section (when non-empty)
+        if (blockedPackages.length > 0) {
+          const blockedBox = document.createElement('div');
+          blockedBox.className = 'rounded-2xl bg-rose-500/5 border border-rose-500/15 p-3 space-y-2';
+
+          const blockedTitle = document.createElement('p');
+          blockedTitle.className = 'text-xs font-extrabold text-rose-500';
+          blockedTitle.textContent = 'التطبيقات المحظورة (اضغط × لإزالة الحظر):';
+
+          const chipsWrap = document.createElement('div');
+          chipsWrap.className = 'flex flex-wrap gap-1.5';
+
+          blockedPackages.forEach((pkg) => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'inline-flex items-center gap-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-300 px-2.5 py-1 text-[11px] font-mono font-bold transition';
+            chip.dir = 'ltr';
+
+            const labelSpan = document.createElement('span');
+            labelSpan.textContent = pkg;
+            const closeSpan = document.createElement('span');
+            closeSpan.textContent = '×';
+            closeSpan.className = 'text-sm leading-none font-extrabold';
+            chip.append(labelSpan, closeSpan);
+
+            chip.addEventListener('click', () => {
+              const updated = blockedPackages.filter((item) => item !== pkg);
+              patchUser(
+                username,
+                { blocked_packages: updated },
+                `تم إلغاء حظر ${pkg} لحساب ${username}`
+              );
+            });
+            chipsWrap.appendChild(chip);
+          });
+
+          blockedBox.append(blockedTitle, chipsWrap);
+          card.appendChild(blockedBox);
+        }
+
+        // Top Consuming Apps Section (synced from Android top_apps)
+        if (topApps.length > 0) {
+          const topAppsBox = document.createElement('div');
+          topAppsBox.className = 'rounded-2xl bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-slate-800 p-3 space-y-2';
+
+          const topAppsHeader = document.createElement('div');
+          topAppsHeader.className = 'flex items-center justify-between gap-2';
+
+          const topAppsTitle = document.createElement('p');
+          topAppsTitle.className = 'text-xs font-extrabold text-cyan-600 dark:text-cyan-400';
+          topAppsTitle.textContent = `أكثر التطبيقات استهلاكاً (${topApps.length})`;
+          topAppsHeader.appendChild(topAppsTitle);
+
+          const isExpanded = expandedTopAppsUsers.has(username);
+          if (topApps.length > 3) {
+            const toggleMoreBtn = document.createElement('button');
+            toggleMoreBtn.type = 'button';
+            toggleMoreBtn.className = 'text-[11px] font-bold text-slate-500 hover:text-cyan-500';
+            toggleMoreBtn.textContent = isExpanded ? 'عرض أقل' : `عرض الكل (${topApps.length})`;
+            toggleMoreBtn.addEventListener('click', () => {
+              if (expandedTopAppsUsers.has(username)) {
+                expandedTopAppsUsers.delete(username);
+              } else {
+                expandedTopAppsUsers.add(username);
+              }
+              renderDashboard();
+            });
+            topAppsHeader.appendChild(toggleMoreBtn);
+          }
+
+          topAppsBox.appendChild(topAppsHeader);
+
+          const listEl = document.createElement('div');
+          listEl.className = 'space-y-1.5';
+          const visibleApps = isExpanded ? topApps : topApps.slice(0, 3);
+
+          visibleApps.forEach((app) => {
+            const isPkgBlocked = blockedPackages.includes(app.package_name);
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between gap-2 rounded-xl bg-white dark:bg-[#0F172A] px-2.5 py-1.5 text-xs';
+
+            const infoCol = document.createElement('div');
+            infoCol.className = 'min-w-0 flex-1';
+
+            const appTitle = document.createElement('p');
+            appTitle.className = 'font-bold text-slate-800 dark:text-slate-100 truncate';
+            appTitle.textContent = app.app_name;
+
+            const appPkg = document.createElement('p');
+            appPkg.className = 'text-[10px] font-mono text-slate-400 truncate';
+            appPkg.dir = 'ltr';
+            appPkg.textContent = app.package_name;
+
+            infoCol.append(appTitle, appPkg);
+
+            const rightWrap = document.createElement('div');
+            rightWrap.className = 'flex items-center gap-2 shrink-0';
+
+            const mbSpan = document.createElement('span');
+            mbSpan.className = 'text-[11px] font-bold tabular-nums text-cyan-600 dark:text-cyan-400';
+            mbSpan.textContent = formatMbOrGb(app.used_mb);
+
+            const blockToggleBtn = document.createElement('button');
+            blockToggleBtn.type = 'button';
+            blockToggleBtn.className = isPkgBlocked
+              ? 'rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-500 px-2 py-1 text-[11px] font-extrabold transition'
+              : 'rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-500 px-2 py-1 text-[11px] font-extrabold transition';
+            blockToggleBtn.textContent = isPkgBlocked ? 'فك الحظر' : 'حظر';
+            blockToggleBtn.addEventListener('click', () => {
+              const updated = isPkgBlocked
+                ? blockedPackages.filter((p) => p !== app.package_name)
+                : [...blockedPackages, app.package_name];
+              patchUser(
+                username,
+                { blocked_packages: updated },
+                isPkgBlocked
+                  ? `تم فك حظر ${app.app_name} لحساب ${username}`
+                  : `تم حظر ${app.app_name} لحساب ${username}`
+              );
+            });
+
+            rightWrap.append(mbSpan, blockToggleBtn);
+            row.append(infoCol, rightWrap);
+            listEl.appendChild(row);
+          });
+
+          topAppsBox.appendChild(listEl);
+          card.appendChild(topAppsBox);
+        }
+
+        // Primary Action Buttons Row: Reset Counter, Toggle Active, Delete
+        const actionsRow = document.createElement('div');
+        actionsRow.className = 'grid grid-cols-3 gap-2 pt-1 border-t border-slate-100 dark:border-slate-800';
+
+        const resetBtn = document.createElement('button');
+        resetBtn.type = 'button';
+        resetBtn.className = 'inline-flex items-center justify-center gap-1 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 py-2.5 px-2 text-xs font-extrabold transition';
+        resetBtn.textContent = 'تصفير العداد';
+        resetBtn.addEventListener('click', () => {
+          patchUser(
+            username,
+            { used_mb: 0, session_start_timestamp: Date.now() },
+            `تم تصفير استهلاك ${username} بنجاح`
+          );
+        });
+
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = isActive
+          ? 'inline-flex items-center justify-center gap-1 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 py-2.5 px-2 text-xs font-extrabold transition'
+          : 'inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 py-2.5 px-2 text-xs font-extrabold transition';
+        toggleBtn.textContent = isActive ? 'إيقاف الإنترنت' : 'تشغيل الإنترنت';
+        toggleBtn.addEventListener('click', () => {
+          const nextState = !isActive;
+          patchUser(
+            username,
+            { is_active: nextState },
+            nextState ? `تم تشغيل الإنترنت لحساب ${username}` : `تم إيقاف الإنترنت لحساب ${username}`
+          );
+        });
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'inline-flex items-center justify-center gap-1 rounded-xl bg-slate-100 hover:bg-rose-500/15 text-slate-600 hover:text-rose-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:text-rose-400 py-2.5 px-2 text-xs font-extrabold transition';
+        deleteBtn.textContent = 'حذف';
+        deleteBtn.addEventListener('click', () => openDeleteModal(username));
+
+        actionsRow.append(resetBtn, toggleBtn, deleteBtn);
+
+        card.append(quickRow, actionsRow);
+        return card;
+      }
+
+      // ---------------------------------------------------------------------
+      // Add User Modal Logic
+      // ---------------------------------------------------------------------
+      function updateNewQuotaPreview() {
+        const gb = parseFloat(newQuotaGbInput.value);
+        if (!Number.isFinite(gb) || gb <= 0) {
+          newQuotaPreview.textContent = 'أدخل قيمة صحيحة أكبر من 0';
+          return;
+        }
+        const mb = Math.round(gb * 1024);
+        newQuotaPreview.textContent = `سيتم حفظها كـ ${mb} ميجابايت`;
+      }
+
+      function openAddModal() {
+        addForm.reset();
+        newQuotaGbInput.value = '5';
+        newSpeedLimitInput.value = '0';
+        newAdminPinInput.value = '';
+        updateNewQuotaPreview();
+        addUserError.classList.add('hidden');
+        addModal.classList.remove('hidden');
+        newUsernameInput.focus();
+      }
+
+      function closeAddModal() {
+        addModal.classList.add('hidden');
+      }
+
+      document.getElementById('open-add-modal-btn').addEventListener('click', openAddModal);
+      document.getElementById('empty-add-user-btn').addEventListener('click', openAddModal);
+      document.getElementById('close-add-modal-btn').addEventListener('click', closeAddModal);
+      document.getElementById('cancel-add-modal-btn').addEventListener('click', closeAddModal);
+      newQuotaGbInput.addEventListener('input', updateNewQuotaPreview);
+
+      addForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        addUserError.classList.add('hidden');
+
+        const username = newUsernameInput.value.trim();
+        const password = newPasswordInput.value;
+        const quotaGb = parseFloat(newQuotaGbInput.value);
+        const speedLimitKbps = Math.max(0, Math.round(Number(newSpeedLimitInput.value) || 0));
+        const adminPin = newAdminPinInput.value.trim();
+
+        if (!isValidUsername(username)) {
+          addUserError.textContent = 'اسم المستخدم غير صالح: استخدم أحرفاً إنجليزية وأرقاماً و _ أو - بدون مسافات (٢-٣٢ حرفاً).';
+          addUserError.classList.remove('hidden');
+          return;
+        }
+        if (Object.prototype.hasOwnProperty.call(usersCache, username)) {
+          addUserError.textContent = 'اسم المستخدم موجود بالفعل. اختر اسماً آخر أو قم بتعديله من القائمة.';
+          addUserError.classList.remove('hidden');
+          return;
+        }
+        if (!password) {
+          addUserError.textContent = 'يرجى إدخال كلمة المرور.';
+          addUserError.classList.remove('hidden');
+          return;
+        }
+        if (!Number.isFinite(quotaGb) || quotaGb <= 0) {
+          addUserError.textContent = 'يرجى إدخال حجم باقة صحيح بالجيجابايت.';
+          addUserError.classList.remove('hidden');
+          return;
+        }
+
+        const quotaLimitMb = Math.max(1, Math.round(quotaGb * 1024));
+        addUserSubmitBtn.disabled = true;
+        addUserSubmitBtn.textContent = 'جاري الحفظ...';
+
+        try {
+          await createOrUpdateUser(username, {
+            password,
+            quota_limit_mb: quotaLimitMb,
+            used_mb: 0,
+            is_active: true,
+            session_start_timestamp: Date.now(),
+            speed_limit_kbps: speedLimitKbps,
+            admin_pin: adminPin,
+            blocked_packages: [],
+          });
+          closeAddModal();
+          showToast(`تمت إضافة المستخدم ${username} (${quotaLimitMb} ميجابايت)`, 'success');
+          await fetchUsers(false);
+        } catch (err) {
+          addUserError.textContent = 'تعذر حفظ المستخدم في Firebase. تأكد من الاتصال وصلاحيات القاعدة.';
+          addUserError.classList.remove('hidden');
+        } finally {
+          addUserSubmitBtn.disabled = false;
+          addUserSubmitBtn.textContent = 'حفظ وإضافة المستخدم';
+        }
+      });
+
+      // ---------------------------------------------------------------------
+      // Edit User Modal Logic
+      // ---------------------------------------------------------------------
+      function updateEditQuotaHint() {
+        const mb = parseFloat(editQuotaMbInput.value);
+        if (!Number.isFinite(mb) || mb < 0) {
+          editQuotaGbHint.textContent = '';
+          return;
+        }
+        editQuotaGbHint.textContent = `تعادل ${(mb / 1024).toFixed(2)} جيجابايت`;
+      }
+
+      function updateEditSpeedHint() {
+        const kbps = Math.max(0, Math.round(Number(editSpeedLimitInput.value) || 0));
+        editSpeedHint.textContent = formatSpeedLabel(kbps);
+      }
+
+      function getCurrentEditBlockedPackages() {
+        return normalizeBlockedPackages(editBlockedPackagesInput.value);
+      }
+
+      function toggleBlockedPackageInEditor(pkg) {
+        const list = getCurrentEditBlockedPackages();
+        const exists = list.includes(pkg);
+        const next = exists ? list.filter((p) => p !== pkg) : [...list, pkg];
+        editBlockedPackagesInput.value = next.join('\n');
+        refreshBlockedEditorChips();
+      }
+
+      function refreshBlockedEditorChips() {
+        const currentSet = new Set(getCurrentEditBlockedPackages());
+        editBlockedCount.textContent = `${currentSet.size} تطبيق`;
+
+        editPopularApps.replaceChildren();
+        POPULAR_APPS.forEach((item) => {
+          const active = currentSet.has(item.pkg);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = active
+            ? 'text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-rose-500 text-white transition'
+            : 'text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-rose-500 transition';
+          btn.textContent = active ? `✓ ${item.label}` : `+ ${item.label}`;
+          btn.addEventListener('click', () => toggleBlockedPackageInEditor(item.pkg));
+          editPopularApps.appendChild(btn);
+        });
+
+        const user = editingUsername ? usersCache[editingUsername] : null;
+        const userTopApps = user ? normalizeTopApps(user.top_apps) : [];
+        editTopAppsChips.replaceChildren();
+        if (userTopApps.length > 0) {
+          editTopAppsPicker.classList.remove('hidden');
+          userTopApps.forEach((app) => {
+            const active = currentSet.has(app.package_name);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = active
+              ? 'text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-rose-500 text-white transition'
+              : 'text-[11px] font-bold px-2.5 py-1 rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 hover:bg-rose-500/15 hover:text-rose-500 transition';
+            btn.textContent = `${active ? '✓' : '+'} ${app.app_name} (${formatMbOrGb(app.used_mb)})`;
+            btn.addEventListener('click', () => toggleBlockedPackageInEditor(app.package_name));
+            editTopAppsChips.appendChild(btn);
+          });
+        } else {
+          editTopAppsPicker.classList.add('hidden');
+        }
+
+        const userInstalledApps = user ? normalizeInstalledApps(user.installed_apps) : [];
+        const installedQuery = (editInstalledAppsSearch.value || '').trim().toLowerCase();
+        editInstalledAppsChips.replaceChildren();
+        if (userInstalledApps.length > 0) {
+          editInstalledAppsPicker.classList.remove('hidden');
+          editInstalledAppsCount.textContent = `${userInstalledApps.length} تطبيق`;
+          const matched = userInstalledApps
+            .filter((app) =>
+              !installedQuery ||
+              app.app_name.toLowerCase().includes(installedQuery) ||
+              app.package_name.toLowerCase().includes(installedQuery)
+            )
+            .slice(0, 80);
+          matched.forEach((app) => {
+            const active = currentSet.has(app.package_name);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.title = app.package_name;
+            btn.className = active
+              ? 'text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-rose-500 text-white transition'
+              : 'text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-rose-500 transition';
+            btn.textContent = `${active ? '✓' : '+'} ${app.app_name}`;
+            btn.addEventListener('click', () => toggleBlockedPackageInEditor(app.package_name));
+            editInstalledAppsChips.appendChild(btn);
+          });
+        } else {
+          editInstalledAppsPicker.classList.add('hidden');
+        }
+      }
+
+      function openEditModal(username, user) {
+        editingUsername = username;
+        const currentQuotaMb = Math.max(0, Number(user.quota_limit_mb ?? user.quota_mb) || 0);
+        const currentPassword = String(user.password ?? '');
+        const currentAdminPin = String(user.admin_pin ?? '').trim();
+        const currentSpeedKbps = Math.max(0, Math.round(Number(user.speed_limit_kbps) || 0));
+        const currentBlocked = normalizeBlockedPackages(user.blocked_packages);
+
+        editModalUsername.textContent = username;
+        editQuotaMbInput.value = String(Math.round(currentQuotaMb));
+        editPasswordInput.value = currentPassword;
+        editAdminPinInput.value = currentAdminPin;
+        editSpeedLimitInput.value = String(currentSpeedKbps);
+        editInstalledAppsSearch.value = '';
+        editBlockedPackagesInput.value = currentBlocked.join('\n');
+        editUserError.classList.add('hidden');
+        updateEditQuotaHint();
+        updateEditSpeedHint();
+        refreshBlockedEditorChips();
+        editModal.classList.remove('hidden');
+      }
+
+      function closeEditModal() {
+        editingUsername = null;
+        editModal.classList.add('hidden');
+      }
+
+      document.getElementById('close-edit-modal-btn').addEventListener('click', closeEditModal);
+      document.getElementById('cancel-edit-modal-btn').addEventListener('click', closeEditModal);
+      editQuotaMbInput.addEventListener('input', updateEditQuotaHint);
+      editSpeedLimitInput.addEventListener('input', updateEditSpeedHint);
+      editBlockedPackagesInput.addEventListener('input', refreshBlockedEditorChips);
+      editInstalledAppsSearch.addEventListener('input', refreshBlockedEditorChips);
+
+      document.querySelectorAll('.preset-gb-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const gb = Number(btn.getAttribute('data-gb-preset')) || 1;
+          editQuotaMbInput.value = String(gb * 1024);
+          updateEditQuotaHint();
+        });
+      });
+
+      document.querySelectorAll('.preset-speed-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const kbps = Number(btn.getAttribute('data-speed-preset')) || 0;
+          editSpeedLimitInput.value = String(kbps);
+          updateEditSpeedHint();
+        });
+      });
+
+      editForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!editingUsername) return;
+        editUserError.classList.add('hidden');
+
+        const newQuotaMb = Math.round(Number(editQuotaMbInput.value));
+        const newPassword = editPasswordInput.value;
+        const newAdminPin = editAdminPinInput.value.trim();
+        const newSpeedKbps = Math.max(0, Math.round(Number(editSpeedLimitInput.value) || 0));
+        const newBlockedPackages = getCurrentEditBlockedPackages();
+
+        if (!Number.isFinite(newQuotaMb) || newQuotaMb < 0) {
+          editUserError.textContent = 'يرجى إدخال قيمة باقة صحيحة (0 أو أكثر).';
+          editUserError.classList.remove('hidden');
+          return;
+        }
+        if (!newPassword) {
+          editUserError.textContent = 'كلمة المرور لا يمكن أن تكون فارغة.';
+          editUserError.classList.remove('hidden');
+          return;
+        }
+
+        editUserSubmitBtn.disabled = true;
+        editUserSubmitBtn.textContent = 'جاري الحفظ...';
+        const ok = await patchUser(
+          editingUsername,
+          {
+            quota_limit_mb: newQuotaMb,
+            password: newPassword,
+            admin_pin: newAdminPin,
+            speed_limit_kbps: newSpeedKbps,
+            blocked_packages: newBlockedPackages,
+          },
+          `تم تحديث إعدادات وسياسات ${editingUsername} بنجاح`
+        );
+        editUserSubmitBtn.disabled = false;
+        editUserSubmitBtn.textContent = 'حفظ التعديلات';
+        if (ok) {
+          closeEditModal();
+        }
+      });
+
+      // ---------------------------------------------------------------------
+      // App Config Modal Logic (app_config)
+      // ---------------------------------------------------------------------
+      async function openAppConfigModal() {
+        appConfigError.classList.add('hidden');
+        appConfigModal.classList.remove('hidden');
+        try {
+          const res = await fetch(`${FIREBASE_BASE_URL}/app_config.json`, { cache: 'no-store' });
+          if (res.ok) {
+            const data = await res.json();
+            appConfigCache = (data && typeof data === 'object') ? data : {};
+          }
+        } catch (_e) {
+          // Keep last known cache
+        }
+        cfgVersionCodeInput.value = String(Number(appConfigCache.latest_version_code) || 1);
+        cfgVersionNameInput.value = String(appConfigCache.latest_version_name || '');
+        cfgApkUrlInput.value = String(appConfigCache.apk_url || '');
+        cfgApkSizeInput.value = String(Number(appConfigCache.apk_size_mb) || 0);
+        cfgForceUpdateInput.checked = Boolean(appConfigCache.force_update);
+        cfgUpdateNotesInput.value = String(appConfigCache.update_notes || '');
+      }
+
+      function closeAppConfigModal() {
+        appConfigModal.classList.add('hidden');
+      }
+
+      document.getElementById('open-app-config-modal-btn').addEventListener('click', openAppConfigModal);
+      document.getElementById('close-app-config-modal-btn').addEventListener('click', closeAppConfigModal);
+      document.getElementById('cancel-app-config-btn').addEventListener('click', closeAppConfigModal);
+
+      appConfigForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        appConfigError.classList.add('hidden');
+
+        const versionCode = Math.round(Number(cfgVersionCodeInput.value));
+        const versionName = cfgVersionNameInput.value.trim();
+        const apkUrl = cfgApkUrlInput.value.trim();
+        const apkSizeMb = Math.max(0, Number(cfgApkSizeInput.value) || 0);
+        const forceUpdate = Boolean(cfgForceUpdateInput.checked);
+        const updateNotes = cfgUpdateNotesInput.value.trim();
+
+        if (!Number.isFinite(versionCode) || versionCode < 1) {
+          appConfigError.textContent = 'رقم الإصدار يجب أن يكون رقماً صحيحاً أكبر من 0.';
+          appConfigError.classList.remove('hidden');
+          return;
+        }
+        if (!versionName) {
+          appConfigError.textContent = 'يرجى إدخال اسم الإصدار.';
+          appConfigError.classList.remove('hidden');
+          return;
+        }
+        if (!/^https:\/\/.+/i.test(apkUrl)) {
+          appConfigError.textContent = 'رابط ملف APK يجب أن يبدأ بـ https://';
+          appConfigError.classList.remove('hidden');
+          return;
+        }
+
+        appConfigSubmitBtn.disabled = true;
+        appConfigSubmitBtn.textContent = 'جاري النشر...';
+        try {
+          const payload = {
+            latest_version_code: versionCode,
+            latest_version_name: versionName,
+            apk_url: apkUrl,
+            apk_size_mb: Math.round(apkSizeMb * 100) / 100,
+            force_update: forceUpdate,
+            update_notes: updateNotes,
+          };
+          const res = await fetch(`${FIREBASE_BASE_URL}/app_config.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          appConfigCache = payload;
+          showToast('تم حفظ ونشر إعدادات التحديث بنجاح', 'success');
+          closeAppConfigModal();
+        } catch (_err) {
+          appConfigError.textContent = 'تعذر حفظ إعدادات التحديث في Firebase.';
+          appConfigError.classList.remove('hidden');
+        } finally {
+          appConfigSubmitBtn.disabled = false;
+          appConfigSubmitBtn.textContent = 'نشر إعدادات التحديث';
+        }
+      });
+
+      // ---------------------------------------------------------------------
+      // Delete Modal Logic
+      // ---------------------------------------------------------------------
+      function openDeleteModal(username) {
+        deletingUsername = username;
+        deleteModalUsername.textContent = username;
+        deleteModal.classList.remove('hidden');
+      }
+
+      function closeDeleteModal() {
+        deletingUsername = null;
+        deleteModal.classList.add('hidden');
+      }
+
+      document.getElementById('cancel-delete-btn').addEventListener('click', closeDeleteModal);
+      confirmDeleteBtn.addEventListener('click', async () => {
+        if (!deletingUsername) return;
+        const target = deletingUsername;
+        confirmDeleteBtn.disabled = true;
+        confirmDeleteBtn.textContent = 'جاري الحذف...';
+        await removeUser(target);
+        confirmDeleteBtn.disabled = false;
+        confirmDeleteBtn.textContent = 'نعم، حذف الحساب';
+        closeDeleteModal();
+      });
+
+      // Close modals on backdrop click or Escape
+      [addModal, editModal, appConfigModal, deleteModal].forEach((modal) => {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) modal.classList.add('hidden');
+        });
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeAddModal();
+          closeEditModal();
+          closeAppConfigModal();
+          closeDeleteModal();
+        }
+      });
+
+      // ---------------------------------------------------------------------
+      // Bootstrap
+      // ---------------------------------------------------------------------
+      initTheme();
+      if (sessionStorage.getItem(SESSION_KEY) === 'true') {
+        unlockDashboard();
+      } else {
+        pinInput.focus();
+      }
+    })();
+  </script>
+</body>
+</html>

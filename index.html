@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>جيجاتك • تسجيل الدخول</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070b14;
+      --card: #0f172a;
+      --surface: #162033;
+      --surface-soft: #1b273d;
+      --border: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --coral: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 22px 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Login Screen (Matches Android LoginScreen) */
+    .login-hero {
+      border-radius: 24px;
+      padding: 24px 20px;
+      background: linear-gradient(145deg, #0e2439 0%, #0f172a 65%, #091322 100%);
+      border: 1px solid #1e334d;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      align-self: flex-start;
+      padding: 6px 12px;
+      border-radius: 12px;
+      background: rgba(34, 211, 238, 0.14);
+      color: var(--cyan);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .login-hero-title {
+      font-size: 28px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .login-hero-sub {
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+
+    .login-form-card {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .login-heading {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .text-input {
+      width: 100%;
+      min-height: 50px;
+      border-radius: 14px;
+      border: 1px solid #334155;
+      background: var(--surface);
+      color: var(--text);
+      padding: 0 14px;
+      font-family: inherit;
+      font-size: 15px;
+      direction: ltr;
+      text-align: left;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .text-input.with-toggle {
+      padding-left: 46px;
+    }
+
+    .text-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.16);
+    }
+
+    .eye-toggle {
+      position: absolute;
+      left: 8px;
+      min-width: 36px;
+      min-height: 36px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .login-submit-btn {
+      width: 100%;
+      min-height: 52px;
+      border: none;
+      border-radius: 14px;
+      background: var(--cyan);
+      color: #06101c;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: opacity 0.2s ease, transform 0.12s ease;
+    }
+
+    .login-submit-btn:active {
+      transform: scale(0.99);
+    }
+
+    .login-submit-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* Persistent Android-Style Ongoing Notification Banner */
+    .live-notif {
+      background: linear-gradient(135deg, #0d1b2e 0%, #0f172a 100%);
+      border: 1px solid #26354d;
+      border-radius: 20px;
+      padding: 14px 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .live-notif-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .notif-icon-wrap {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: rgba(34, 211, 238, 0.14);
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .notif-icon-wrap.blocked {
+      background: rgba(248, 113, 113, 0.16);
+      color: var(--coral);
+    }
+
+    .notif-icon-wrap.ok {
+      background: rgba(52, 211, 153, 0.16);
+      color: var(--emerald);
+    }
+
+    .notif-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .notif-header-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .notif-app-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+
+    .live-dot.blocked {
+      background: var(--coral);
+      animation: none;
+    }
+
+    .notif-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.35;
+    }
+
+    .notif-detail {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+
+    .notif-progress-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: #1e293b;
+      overflow: hidden;
+    }
+
+    .notif-progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--cyan);
+      transition: width 0.45s ease, background 0.3s ease;
+    }
+
+    /* Top Header Row (Matching Android DashboardScreen) */
+    .top-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 2px 4px;
+    }
+
+    .shield-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(52, 211, 153, 0.16);
+      color: var(--emerald);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .shield-circle.warn {
+      background: rgba(251, 191, 36, 0.16);
+      color: var(--amber);
+    }
+
+    .shield-circle.blocked {
+      background: rgba(248, 113, 113, 0.16);
+      color: var(--coral);
+    }
+
+    .user-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .user-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.25;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .user-status-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--emerald);
+      margin-top: 2px;
+    }
+
+    .logout-btn {
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .logout-btn:hover {
+      background: var(--surface);
+      border-color: var(--coral);
+      color: #fecaca;
+    }
+
+    /* Hero Gauge Card */
+    .hero-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--emerald);
+    }
+
+    .status-pill.warn {
+      background: rgba(251, 191, 36, 0.14);
+      color: var(--amber);
+    }
+
+    .status-pill.blocked {
+      background: rgba(248, 113, 113, 0.14);
+      color: var(--coral);
+    }
+
+    .gauge-box {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gauge-svg {
+      width: 220px;
+      height: 220px;
+      overflow: visible;
+    }
+
+    .gauge-track {
+      fill: none;
+      stroke: var(--surface-soft);
+      stroke-width: 16;
+      stroke-linecap: round;
+    }
+
+    .gauge-progress {
+      fill: none;
+      stroke: var(--emerald);
+      stroke-width: 16;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.55s ease, stroke 0.3s ease;
+    }
+
+    .gauge-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 22px;
+    }
+
+    .gauge-caption {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .gauge-value {
+      font-size: 25px;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+      direction: ltr;
+    }
+
+    .gauge-percent {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--emerald);
+      margin-top: 4px;
+    }
+
+    /* 3-Column Telemetry Strip */
+    .telemetry-strip {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .telemetry-tile {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 12px 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .tile-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .tile-value {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+      direction: ltr;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Info Card */
+    .info-card {
+      border-radius: 22px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .info-card-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .info-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .info-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .info-text-col {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .info-row-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .info-row-value {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .alert-box {
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.6;
+      background: rgba(248, 113, 113, 0.14);
+      border: 1px solid rgba(248, 113, 113, 0.3);
+      color: #fecaca;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <!-- ==================== LOGIN SCREEN ==================== -->
+    <section id="login-screen" class="app-shell">
+      <div class="login-hero">
+        <span class="brand-badge">
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+          حماية باقة الواي فاي
+        </span>
+        <h1 class="login-hero-title">جيجاتك</h1>
+        <p class="login-hero-sub">سجّل الدخول بحسابك لمتابعة الرصيد المتبقي وحالة الباقة لحظياً كل ١٠ ثوانٍ.</p>
+      </div>
+
+      <form id="login-form" class="card login-form-card">
+        <h2 class="login-heading">تسجيل الدخول</h2>
+
+        <div class="field-group">
+          <label class="field-label" for="login-username">اسم المستخدم</label>
+          <input
+            id="login-username"
+            class="text-input"
+            type="text"
+            placeholder="أدخل اسم المستخدم"
+            autocomplete="username"
+            required
+          />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="login-password">كلمة المرور</label>
+          <div class="input-wrap">
+            <input
+              id="login-password"
+              class="text-input with-toggle"
+              type="password"
+              placeholder="أدخل كلمة المرور"
+              autocomplete="current-password"
+              required
+            />
+            <button id="toggle-pw-btn" class="eye-toggle" type="button" aria-label="إظهار أو إخفاء كلمة المرور">
+              <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="login-error" class="alert-box hidden"></div>
+
+        <button id="login-submit-btn" class="login-submit-btn" type="submit">دخول</button>
+      </form>
+    </section>
+
+    <!-- ==================== DASHBOARD SCREEN ==================== -->
+    <section id="dashboard-screen" class="app-shell hidden">
+      <!-- Persistent Live Notification (Updates automatically every 10 seconds) -->
+      <section id="live-notif" class="live-notif" aria-live="polite">
+        <div class="live-notif-top">
+          <div id="notif-icon-wrap" class="notif-icon-wrap ok">
+            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+          </div>
+          <div class="notif-content">
+            <div class="notif-header-line">
+              <span class="notif-app-label">
+                <span id="notif-live-dot" class="live-dot"></span>
+                <span>إشعار جيجاتك الدائم • كل ١٠ ثوانٍ</span>
+              </span>
+              <span id="notif-time">—</span>
+            </div>
+            <div id="notif-title" class="notif-title">جاري تحميل حالة الباقة...</div>
+            <div id="notif-detail" class="notif-detail">تحديث مباشر لحالة الباقة</div>
+          </div>
+        </div>
+        <div class="notif-progress-track">
+          <div id="notif-progress-fill" class="notif-progress-fill"></div>
+        </div>
+      </section>
+
+      <!-- Dashboard Error Box -->
+      <div id="dashboard-error" class="alert-box hidden"></div>
+
+      <!-- Top User Header with Logout -->
+      <header class="top-header">
+        <div id="shield-circle" class="shield-circle">
+          <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+        </div>
+        <div class="user-meta">
+          <div id="display-username" class="user-title">—</div>
+          <div id="header-status-text" class="user-status-sub">جاري الاتصال...</div>
+        </div>
+        <button id="logout-btn" class="logout-btn" type="button">
+          <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          </svg>
+          <span>تسجيل الخروج</span>
+        </button>
+      </header>
+
+      <!-- Hero Circular Gauge Card -->
+      <section id="hero-card" class="card hero-card">
+        <div id="status-pill" class="status-pill">
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          <span id="pill-status-text">جاري المراقبة...</span>
+        </div>
+
+        <div class="gauge-box">
+          <svg class="gauge-svg" viewBox="0 0 220 220">
+            <path id="gauge-track-path" class="gauge-track" />
+            <path id="gauge-progress-path" class="gauge-progress" />
+          </svg>
+          <div class="gauge-center">
+            <span class="gauge-caption">الباقة المتبقية</span>
+            <span id="gauge-remaining" class="gauge-value">0.00 MB</span>
+            <span id="gauge-percent" class="gauge-percent">المستهلك 0%</span>
+          </div>
+        </div>
+
+        <div class="telemetry-strip">
+          <div class="telemetry-tile">
+            <span class="tile-label">الاستهلاك الحالي</span>
+            <span id="tile-used" class="tile-value">0.00 MB</span>
+          </div>
+          <div class="telemetry-tile">
+            <span class="tile-label">الحد الأقصى للباقة</span>
+            <span id="tile-limit" class="tile-value">0 MB</span>
+          </div>
+          <div class="telemetry-tile">
+            <span class="tile-label">الباقة المتبقية</span>
+            <span id="tile-remaining" class="tile-value">0.00 MB</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sync Info Card -->
+      <section class="card info-card">
+        <h2 class="info-card-title">محرك القياس والمزامنة</h2>
+
+        <div class="info-row">
+          <div class="info-icon" style="background: rgba(34, 211, 238, 0.14); color: var(--cyan);">
+            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.14 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
+            </svg>
+          </div>
+          <div class="info-text-col">
+            <div class="info-row-title">عرض الاستهلاك المباشر</div>
+            <div class="info-row-value">تحديث تلقائي كل ١٠ ثوانٍ</div>
+          </div>
+        </div>
+
+        <div class="info-row">
+          <div class="info-icon" style="background: rgba(52, 211, 153, 0.14); color: var(--emerald);">
+            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+            </svg>
+          </div>
+          <div class="info-text-col">
+            <div class="info-row-title">المزامنة الفورية</div>
+            <div id="last-updated-row" class="info-row-value">جاري تحميل حالة الباقة...</div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ===================================================================
+      // عدّل رابط قاعدة بيانات Firebase Realtime Database هنا
+      // ===================================================================
+      const FIREBASE_DB_URL = 'https://limit-app-fb76a-default-rtdb.europe-west1.firebasedatabase.app';
+      // ===================================================================
+
+      const SESSION_STORAGE_KEY = 'gigatak_web_session_user';
+      const POLL_INTERVAL_MS = 10000;
+      const USERNAME_REGEX = /^[a-zA-Z0-9_-]{2,32}$/;
+
+      let activeUsername = null;
+      let pollTimerId = null;
+
+      // Login DOM
+      const loginScreen = document.getElementById('login-screen');
+      const loginForm = document.getElementById('login-form');
+      const loginUsernameInput = document.getElementById('login-username');
+      const loginPasswordInput = document.getElementById('login-password');
+      const togglePwBtn = document.getElementById('toggle-pw-btn');
+      const loginError = document.getElementById('login-error');
+      const loginSubmitBtn = document.getElementById('login-submit-btn');
+
+      // Dashboard DOM
+      const dashboardScreen = document.getElementById('dashboard-screen');
+      const logoutBtn = document.getElementById('logout-btn');
+      const liveNotif = document.getElementById('live-notif');
+      const notifIconWrap = document.getElementById('notif-icon-wrap');
+      const notifLiveDot = document.getElementById('notif-live-dot');
+      const notifTime = document.getElementById('notif-time');
+      const notifTitle = document.getElementById('notif-title');
+      const notifDetail = document.getElementById('notif-detail');
+      const notifProgressFill = document.getElementById('notif-progress-fill');
+
+      const dashboardError = document.getElementById('dashboard-error');
+      const heroCard = document.getElementById('hero-card');
+      const shieldCircle = document.getElementById('shield-circle');
+      const displayUsername = document.getElementById('display-username');
+      const headerStatusText = document.getElementById('header-status-text');
+      const statusPill = document.getElementById('status-pill');
+      const pillStatusText = document.getElementById('pill-status-text');
+
+      const gaugeTrackPath = document.getElementById('gauge-track-path');
+      const gaugeProgressPath = document.getElementById('gauge-progress-path');
+      const gaugeRemaining = document.getElementById('gauge-remaining');
+      const gaugePercent = document.getElementById('gauge-percent');
+
+      const tileUsed = document.getElementById('tile-used');
+      const tileLimit = document.getElementById('tile-limit');
+      const tileRemaining = document.getElementById('tile-remaining');
+      const lastUpdatedRow = document.getElementById('last-updated-row');
+
+      // -------------------------------------------------------------------
+      // 260-Degree Circular Arc Geometry
+      // -------------------------------------------------------------------
+      const CX = 110;
+      const CY = 110;
+      const RADIUS = 88;
+      const START_DEG = 140;
+      const SWEEP_DEG = 260;
+
+      function polarToCartesian(cx, cy, r, angleDeg) {
+        const rad = (angleDeg * Math.PI) / 180;
+        return {
+          x: cx + r * Math.cos(rad),
+          y: cy + r * Math.sin(rad),
+        };
+      }
+
+      function describeArc(cx, cy, r, startAngle, endAngle) {
+        const start = polarToCartesian(cx, cy, r, startAngle);
+        const end = polarToCartesian(cx, cy, r, endAngle);
+        const largeArcFlag = endAngle - startAngle <= 180 ? '0' : '1';
+        return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArcFlag} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
+      }
+
+      const fullArcD = describeArc(CX, CY, RADIUS, START_DEG, START_DEG + SWEEP_DEG);
+      gaugeTrackPath.setAttribute('d', fullArcD);
+      gaugeProgressPath.setAttribute('d', fullArcD);
+      const totalArcLen = gaugeProgressPath.getTotalLength();
+      gaugeProgressPath.style.strokeDasharray = `${totalArcLen}`;
+      gaugeProgressPath.style.strokeDashoffset = `${totalArcLen}`;
+
+      // -------------------------------------------------------------------
+      // Helpers
+      // -------------------------------------------------------------------
+      function userEndpoint(username) {
+        return `${FIREBASE_DB_URL.replace(/\/+$/, '')}/users/${encodeURIComponent(username)}.json`;
+      }
+
+      function constantTimeEquals(a, b) {
+        if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) {
+          return false;
+        }
+        let diff = 0;
+        for (let i = 0; i < a.length; i += 1) {
+          diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+        }
+        return diff === 0;
+      }
+
+      function formatMbValue(mb) {
+        const safe = Math.max(0, Number(mb) || 0);
+        if (safe >= 1024) {
+          return `${(safe / 1024).toFixed(2)} GB`;
+        }
+        return `${safe.toFixed(2)} MB`;
+      }
+
+      function formatLimitValue(mb) {
+        const safe = Math.max(0, Number(mb) || 0);
+        if (safe >= 1024) {
+          return `${(safe / 1024).toFixed(2)} GB`;
+        }
+        return `${Math.round(safe)} MB`;
+      }
+
+      function showLoginError(msg) {
+        loginError.textContent = msg;
+        loginError.classList.remove('hidden');
+      }
+
+      function hideLoginError() {
+        loginError.classList.add('hidden');
+        loginError.textContent = '';
+      }
+
+      function showDashboardError(msg) {
+        dashboardError.textContent = msg;
+        dashboardError.classList.remove('hidden');
+      }
+
+      function hideDashboardError() {
+        dashboardError.classList.add('hidden');
+        dashboardError.textContent = '';
+      }
+
+      function updateSystemNotification(title, body) {
+        if (!('Notification' in window) || Notification.permission !== 'granted') {
+          return;
+        }
+        try {
+          new Notification(title, {
+            body,
+            tag: 'gigatak-live-quota',
+            renotify: false,
+            silent: true,
+          });
+        } catch (_err) {
+          // Safe fallback when browser restricts Notification constructor
+        }
+      }
+
+      // -------------------------------------------------------------------
+      // Session & Polling Control
+      // -------------------------------------------------------------------
+      function stopPolling() {
+        if (pollTimerId !== null) {
+          clearInterval(pollTimerId);
+          pollTimerId = null;
+        }
+      }
+
+      function enterDashboard(username, initialData = null) {
+        activeUsername = username;
+        localStorage.setItem(SESSION_STORAGE_KEY, username);
+        hideLoginError();
+        hideDashboardError();
+        loginScreen.classList.add('hidden');
+        dashboardScreen.classList.remove('hidden');
+        displayUsername.textContent = username;
+
+        if (initialData) {
+          renderQuota(username, initialData);
+        } else {
+          fetchQuota();
+        }
+
+        stopPolling();
+        pollTimerId = setInterval(fetchQuota, POLL_INTERVAL_MS);
+      }
+
+      function logoutToLogin(reasonMessage = '') {
+        stopPolling();
+        activeUsername = null;
+        localStorage.removeItem(SESSION_STORAGE_KEY);
+        loginPasswordInput.value = '';
+        dashboardScreen.classList.add('hidden');
+        loginScreen.classList.remove('hidden');
+        document.title = 'جيجاتك • تسجيل الدخول';
+
+        if (reasonMessage) {
+          showLoginError(reasonMessage);
+        } else {
+          hideLoginError();
+        }
+      }
+
+      // -------------------------------------------------------------------
+      // Render Quota Dashboard & Live Notification
+      // -------------------------------------------------------------------
+      function renderQuota(userId, data) {
+        const limit = Math.max(0, Number(data.quota_limit_mb) || 0);
+        const used = Math.max(0, Number(data.used_mb) || 0);
+        const isActive = Boolean(data.is_active);
+        const remaining = Math.max(0, limit - used);
+        const isBlocked = !isActive || limit <= 0 || used >= limit;
+        const fraction = limit > 0 ? Math.min(1, Math.max(0, used / limit)) : 1;
+        const pct = Math.round(fraction * 100);
+
+        const colorHex = isBlocked ? '#f87171' : fraction >= 0.8 ? '#fbbf24' : '#34d399';
+        const stateClass = isBlocked ? 'blocked' : fraction >= 0.8 ? 'warn' : '';
+
+        heroCard.classList.remove('hidden');
+        displayUsername.textContent = userId;
+        shieldCircle.className = `shield-circle ${stateClass}`.trim();
+        statusPill.className = `status-pill ${stateClass}`.trim();
+
+        const statusSentence = isBlocked
+          ? (!isActive ? 'حالة الاتصال: متوقف (الحساب موقوف)' : 'حالة الاتصال: متوقف (انتهت الباقة)')
+          : 'حالة الاتصال: متصل (الإنترنت يعمل)';
+
+        headerStatusText.textContent = statusSentence;
+        headerStatusText.style.color = colorHex;
+        pillStatusText.textContent = statusSentence;
+
+        const dashOffset = totalArcLen * (1 - fraction);
+        gaugeProgressPath.style.strokeDashoffset = `${dashOffset.toFixed(2)}`;
+        gaugeProgressPath.style.stroke = colorHex;
+
+        const remainingStr = isBlocked ? '0.00 MB' : formatMbValue(remaining);
+        const usedStr = formatMbValue(used);
+        const limitStr = formatLimitValue(limit);
+
+        gaugeRemaining.textContent = remainingStr;
+        gaugePercent.textContent = `المستهلك ${pct}%`;
+        gaugePercent.style.color = colorHex;
+
+        tileUsed.textContent = usedStr;
+        tileLimit.textContent = limitStr;
+        tileRemaining.textContent = remainingStr;
+
+        const nowStr = new Date().toLocaleTimeString('ar-EG', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        });
+        lastUpdatedRow.textContent = `تحديث تلقائي كل ١٠ ثوانٍ • آخر تحديث: ${nowStr}`;
+
+        const nTitle = isBlocked
+          ? (!isActive ? 'تم إيقاف الإنترنت - الحساب موقوف' : 'تم إيقاف الإنترنت - انتهت الباقة')
+          : `الباقة المتبقية: ${remainingStr}`;
+        const nDetail = isBlocked
+          ? `المستخدم: ${usedStr} من أصل ${limitStr} • تم حظر الاتصال`
+          : `المستخدم: ${usedStr} من ${limitStr} (${pct}%) • نشط`;
+
+        notifTitle.textContent = nTitle;
+        notifDetail.textContent = nDetail;
+        notifTime.textContent = nowStr;
+        notifIconWrap.className = `notif-icon-wrap ${isBlocked ? 'blocked' : 'ok'}`;
+        notifLiveDot.className = `live-dot ${isBlocked ? 'blocked' : ''}`;
+        notifProgressFill.style.width = `${pct}%`;
+        notifProgressFill.style.background = colorHex;
+
+        document.title = isBlocked ? 'متوقف • جيجاتك' : `المتبقي ${remainingStr} • جيجاتك`;
+        updateSystemNotification(nTitle, nDetail);
+      }
+
+      async function fetchQuota() {
+        if (!activeUsername || !USERNAME_REGEX.test(activeUsername)) {
+          return;
+        }
+        try {
+          const res = await fetch(userEndpoint(activeUsername), { cache: 'no-store' });
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+          const data = await res.json();
+          if (!data || typeof data !== 'object') {
+            logoutToLogin('تم حذف هذا الحساب أو لم يعد موجوداً.');
+            return;
+          }
+          hideDashboardError();
+          renderQuota(activeUsername, data);
+        } catch (_err) {
+          notifTitle.textContent = 'تعذر تحديث البيانات';
+          notifDetail.textContent = 'سيتم إعادة المحاولة تلقائياً خلال ١٠ ثوانٍ...';
+          showDashboardError('تعذر الاتصال بالخادم. تأكد من الاتصال بالإنترنت.');
+        }
+      }
+
+      // -------------------------------------------------------------------
+      // Event Listeners
+      // -------------------------------------------------------------------
+      togglePwBtn.addEventListener('click', () => {
+        loginPasswordInput.type = loginPasswordInput.type === 'password' ? 'text' : 'password';
+      });
+
+      loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        hideLoginError();
+
+        const username = loginUsernameInput.value.trim();
+        const password = loginPasswordInput.value;
+
+        if (!USERNAME_REGEX.test(username)) {
+          showLoginError('يجب أن يتكون اسم المستخدم من ٢ إلى ٣٢ حرفاً (أحرف إنجليزية أو أرقام أو _ أو -).');
+          return;
+        }
+        if (!password) {
+          showLoginError('يرجى إدخال كلمة المرور.');
+          return;
+        }
+
+        loginSubmitBtn.disabled = true;
+        loginSubmitBtn.textContent = 'جاري التحقق...';
+
+        try {
+          const res = await fetch(userEndpoint(username), { cache: 'no-store' });
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+          const data = await res.json();
+          if (!data || typeof data !== 'object') {
+            showLoginError('اسم المستخدم أو كلمة المرور غير صحيحة.');
+            return;
+          }
+          const storedPassword = String(data.password ?? '');
+          if (!storedPassword || !constantTimeEquals(storedPassword, password)) {
+            showLoginError('اسم المستخدم أو كلمة المرور غير صحيحة.');
+            return;
+          }
+
+          enterDashboard(username, data);
+        } catch (_err) {
+          showLoginError('تعذر الاتصال بالخادم. تأكد من الاتصال بالإنترنت.');
+        } finally {
+          loginSubmitBtn.disabled = false;
+          loginSubmitBtn.textContent = 'دخول';
+        }
+      });
+
+      logoutBtn.addEventListener('click', () => {
+        logoutToLogin();
+      });
+
+      liveNotif.addEventListener('click', () => {
+        if ('Notification' in window && Notification.permission === 'default') {
+          Notification.requestPermission().then((perm) => {
+            if (perm === 'granted') {
+              fetchQuota();
+            }
+          }).catch(() => {});
+        }
+      });
+
+      // -------------------------------------------------------------------
+      // Initial Bootstrap
+      // -------------------------------------------------------------------
+      const savedUser = (localStorage.getItem(SESSION_STORAGE_KEY) || '').trim();
+      const urlUser = (new URLSearchParams(window.location.search).get('user') || '').trim();
+
+      if (USERNAME_REGEX.test(savedUser)) {
+        enterDashboard(savedUser);
+      } else if (USERNAME_REGEX.test(urlUser)) {
+        loginUsernameInput.value = urlUser;
+      }
+    })();
+  </script>
+</body>
+</html>

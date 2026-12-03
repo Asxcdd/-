@@ -29,12 +29,18 @@ object QuotaRuntimeState {
         val firebaseReady = FirebaseQuotaRepository(context).isFirebaseConfigured()
         val usageAccess = QuotaServiceController.hasUsageAccessPermission(context)
         val batteryIgnored = QuotaServiceController.isBatteryOptimizationIgnored(context)
+        val installedCount = try {
+            AppUsageTracker.queryInstalledApps(context).size
+        } catch (_: Exception) {
+            _status.value.installedAppsCount
+        }
         _status.update {
             it.copy(
                 vpnPermissionGranted = vpnPrepared,
                 isFirebaseConfigured = firebaseReady,
                 hasUsageAccessPermission = usageAccess,
-                isBatteryOptimizationIgnored = batteryIgnored
+                isBatteryOptimizationIgnored = batteryIgnored,
+                installedAppsCount = installedCount
             )
         }
     }
@@ -90,7 +96,11 @@ object QuotaServiceController {
         ContextCompat.startForegroundService(context, intent)
     }
 
-    fun activateAllowVpn(context: Context) {
+    fun activateAllowVpn(
+        context: Context,
+        blockedPackages: Set<String> = QuotaRuntimeState.status.value.blockedPackages,
+        speedLimitKbps: Long = QuotaRuntimeState.status.value.speedLimitKbps
+    ) {
         if (!isVpnPermissionGranted(context)) {
             QuotaRuntimeState.update { it.copy(vpnPermissionGranted = false) }
             return
@@ -98,6 +108,11 @@ object QuotaServiceController {
         val intent = Intent(context, QuotaVpnService::class.java).apply {
             action = QuotaVpnService.ACTION_ALLOW_TRAFFIC
             putExtra(QuotaVpnService.EXTRA_APP_STARTED, true)
+            putStringArrayListExtra(
+                QuotaVpnService.EXTRA_BLOCKED_PACKAGES,
+                ArrayList(blockedPackages)
+            )
+            putExtra(QuotaVpnService.EXTRA_SPEED_LIMIT_KBPS, speedLimitKbps.coerceAtLeast(0L))
         }
         ContextCompat.startForegroundService(context, intent)
     }

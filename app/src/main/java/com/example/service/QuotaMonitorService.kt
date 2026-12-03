@@ -17,8 +17,13 @@ import android.os.RemoteException
 import androidx.core.app.ServiceCompat
 import com.example.data.BYTES_PER_MB
 import com.example.data.FirebaseQuotaRepository
+import com.example.data.InstalledAppInfo
+import com.example.data.InstalledAppsCodec
+import com.example.data.QuotaAlertEvaluator
 import com.example.data.QuotaPreferences
 import com.example.data.QuotaRemoteUpdate
+import com.example.data.TopAppUsage
+import com.example.data.TopAppsCodec
 import com.example.data.roundMbTo2Decimals
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -96,6 +101,18 @@ class QuotaMonitorService : Service() {
     private var syncStatusMessage: String = "جاري المراقبة المباشرة"
     private var lastNotifiedRemainingMb: Long = -1L
     private var lastNotifiedBlockedState: Boolean? = null
+    private var lastNotifiedSpeedLimitKbps: Long = -1L
+    private var lastNotifiedBlockedPackagesCount: Int = -1
+
+    private var adminPin: String = ""
+    private var blockedPackages: Set<String> = emptySet()
+    private var speedLimitKbps: Long = 0L
+    private var topApps: List<TopAppUsage> = emptyList()
+    private var lastSyncedTopAppsEncoded: String = ""
+    private var installedApps: List<InstalledAppInfo> = emptyList()
+    private var lastSyncedInstalledAppsEncoded: String = ""
+    private var alertedCycleTs: Long = 0L
+    private var alertedThresholdPct: Int = 0
 
     private var baseUsedBytes: Long = 0L
     private var pendingDeltaBytes: Long = 0L
@@ -161,6 +178,12 @@ class QuotaMonitorService : Service() {
                 quotaLimitMb = session.quotaLimitMb
                 firebaseUsedMb = roundMbTo2Decimals(session.usedMb)
                 userIsActive = session.isActive
+                adminPin = session.adminPin
+                blockedPackages = session.blockedPackages
+                speedLimitKbps = session.speedLimitKbps
+                topApps = session.topApps
+                alertedCycleTs = session.alertedCycleTs
+                alertedThresholdPct = session.alertedThresholdPct
                 val now = System.currentTimeMillis()
                 sessionStartTimestamp = if (session.sessionStartTimestamp > 0L) {
                     session.sessionStartTimestamp
@@ -169,7 +192,7 @@ class QuotaMonitorService : Service() {
                 }
                 lastSyncEpochMs = session.lastSyncEpochMs
                 isWifiConnected = checkCurrentWifiConnected()
-                syncStatusMessage = "مزامنة Firebase المباشرة نشطة"
+                syncStatusMessage = "المزامنة المباشرة نشطة"
 
                 restoreOrInitDeltaPrefsLocked(
                     username = activeUsername,
@@ -189,6 +212,10 @@ class QuotaMonitorService : Service() {
                             val remote = update.record
                             val now = System.currentTimeMillis()
                             var needsImmediateEnforce = false
+                            val savedSessionTs: Long
+                            val savedAdminPin: String
+                            val savedBlockedPackages: Set<String>
+                            val savedSpeedLimit: Long
 
                             stateMutex.withLock {
                                 val remoteUsedBytes = (remote.usedMb * BYTES_PER_MB).roundToLong()
@@ -209,6 +236,8 @@ class QuotaMonitorService : Service() {
                                     statsWindowStartMs = now
                                     lastTrafficTotalBytes = safeTotalRxTxBytes()
                                     currentUsedBytes = remoteUsedBytes
+                                    topApps = emptyList()
+                                    lastSyncedTopAppsEncoded = ""
                                     saveDeltaPrefsLocked()
                                     needsImmediateEnforce = true
                                 } else if (remoteUsedBytes > currentUsedBytes) {
@@ -223,17 +252,44 @@ class QuotaMonitorService : Service() {
                                     needsImmediateEnforce = true
                                 }
 
+                                val nextBlocked = remote.blockedPackages
+                                    .map { it.trim() }
+                                    .filter { it.isNotEmpty() && it != applicationContext.packageName }
+                                    .toSet()
+                                val nextSpeed = remote.speedLimitKbps.coerceAtLeast(0L)
+
+                                if (nextBlocked != blockedPackages || nextSpeed != speedLimitKbps) {
+                                    needsImmediateEnforce = true
+                                }
+                                if (remote.isActive != userIsActive || remote.quotaLimitMb != quotaLimitMb) {
+                                    needsImmediateEnforce = true
+                                }
+
                                 quotaLimitMb = remote.quotaLimitMb
                                 firebaseUsedMb = roundMbTo2Decimals(remote.usedMb)
                                 userIsActive = remote.isActive
-                                syncStatusMessage = "تم تحديث البيانات من Firebase"
+                                adminPin = remote.adminPin
+                                blockedPackages = nextBlocked
+                                speedLimitKbps = nextSpeed
+                                if (topApps.isEmpty() && remote.topApps.isNotEmpty()) {
+                                    topApps = remote.topApps
+                                }
+                                syncStatusMessage = "تم تحديث بيانات الباقة"
+
+                                savedSessionTs = sessionStartTimestamp
+                                savedAdminPin = adminPin
+                                savedBlockedPackages = blockedPackages
+                                savedSpeedLimit = speedLimitKbps
                             }
 
                             preferences.updateRemoteQuota(
                                 quotaLimitMb = remote.quotaLimitMb,
                                 usedMb = remote.usedMb,
                                 isActive = remote.isActive,
-                                sessionStartTimestamp = sessionStartTimestamp
+                                sessionStartTimestamp = savedSessionTs,
+                                adminPin = savedAdminPin,
+                                blockedPackages = savedBlockedPackages,
+                                speedLimitKbps = savedSpeedLimit
                             )
                             if (needsImmediateEnforce) {
                                 publishAndEnforceState(forceNotify = true)
@@ -243,22 +299,33 @@ class QuotaMonitorService : Service() {
                         }
 
                         QuotaRemoteUpdate.UserRemoved -> {
+                            val savedSessionTs: Long
+                            val savedAdminPin: String
+                            val savedBlockedPackages: Set<String>
+                            val savedSpeedLimit: Long
                             stateMutex.withLock {
                                 userIsActive = false
                                 syncStatusMessage = "تم إيقاف الحساب من الإدارة"
+                                savedSessionTs = sessionStartTimestamp
+                                savedAdminPin = adminPin
+                                savedBlockedPackages = blockedPackages
+                                savedSpeedLimit = speedLimitKbps
                             }
                             preferences.updateRemoteQuota(
-                                quotaLimitMb,
-                                firebaseUsedMb,
-                                false,
-                                sessionStartTimestamp
+                                quotaLimitMb = quotaLimitMb,
+                                usedMb = firebaseUsedMb,
+                                isActive = false,
+                                sessionStartTimestamp = savedSessionTs,
+                                adminPin = savedAdminPin,
+                                blockedPackages = savedBlockedPackages,
+                                speedLimitKbps = savedSpeedLimit
                             )
                             publishAndEnforceState(forceNotify = true)
                         }
 
                         QuotaRemoteUpdate.NotConfigured -> {
                             stateMutex.withLock {
-                                syncStatusMessage = "ملف google-services.json غير مضاف"
+                                syncStatusMessage = "تعذر تهيئة خدمة المزامنة"
                             }
                             publishRuntimeState()
                         }
@@ -333,6 +400,30 @@ class QuotaMonitorService : Service() {
         val hasUsageAccess = QuotaServiceController.hasUsageAccessPermission(applicationContext)
         val now = System.currentTimeMillis()
         var crossedLimitNow = false
+        var queriedTopApps: List<TopAppUsage>? = null
+        var topAppsChanged = false
+
+        val cycleWindowStart = stateMutex.withLock {
+            if (sessionStartTimestamp > 0L) sessionStartTimestamp else statsWindowStartMs
+        }
+        val shouldRefreshInstalled = stateMutex.withLock {
+            installedApps.isEmpty() || forceFirebaseSync
+        }
+        val queriedInstalledApps = if (shouldRefreshInstalled) {
+            AppUsageTracker.queryInstalledApps(applicationContext)
+        } else {
+            null
+        }
+        if (hasUsageAccess) {
+            queriedTopApps = AppUsageTracker.queryTopApps(
+                context = applicationContext,
+                startTimeMs = cycleWindowStart,
+                endTimeMs = now
+            )
+        }
+
+        val alertEvaluation: QuotaAlertEvaluator.EvaluationResult
+        var alertStateChanged = false
 
         stateMutex.withLock {
             isWifiConnected = checkCurrentWifiConnected()
@@ -340,6 +431,19 @@ class QuotaMonitorService : Service() {
             val isAllowedToCount = isWifiConnected &&
                 userIsActive &&
                 !QuotaRuntimeState.status.value.isVpnBlocking
+
+            if (queriedInstalledApps != null) {
+                installedApps = queriedInstalledApps
+            }
+
+            if (queriedTopApps != null) {
+                val prevEncoded = TopAppsCodec.encode(topApps)
+                val nextEncoded = TopAppsCodec.encode(queriedTopApps)
+                if (nextEncoded != prevEncoded) {
+                    topApps = queriedTopApps
+                    topAppsChanged = true
+                }
+            }
 
             if (isAllowedToCount) {
                 // Primary real-time byte delta via TrafficStats (persisted in SharedPreferences)
@@ -381,9 +485,43 @@ class QuotaMonitorService : Service() {
                     saveDeltaPrefsLocked()
                 }
             }
+
+            alertEvaluation = QuotaAlertEvaluator.evaluate(
+                isLoggedIn = activeUsername.isNotBlank(),
+                isActive = userIsActive,
+                quotaLimitMb = quotaLimitMb,
+                usedBytes = currentUsedBytes,
+                sessionCycleTs = sessionStartTimestamp,
+                lastAlertedCycleTs = alertedCycleTs,
+                lastAlertedThresholdPct = alertedThresholdPct
+            )
+            if (alertEvaluation.updatedCycleTs != alertedCycleTs ||
+                alertEvaluation.updatedThresholdPct != alertedThresholdPct
+            ) {
+                alertedCycleTs = alertEvaluation.updatedCycleTs
+                alertedThresholdPct = alertEvaluation.updatedThresholdPct
+                alertStateChanged = true
+            }
         }
 
-        publishAndEnforceState(forceNotify = false)
+        if (topAppsChanged && queriedTopApps != null) {
+            preferences.updateTopApps(queriedTopApps)
+        }
+        if (alertStateChanged) {
+            preferences.saveAlertState(
+                alertEvaluation.updatedCycleTs,
+                alertEvaluation.updatedThresholdPct
+            )
+        }
+
+        val snapshot = publishAndEnforceState(forceNotify = false)
+        alertEvaluation.alertToSend?.let { alertLevel ->
+            QuotaNotificationHelper.notifyQuotaThresholdAlert(
+                context = applicationContext,
+                level = alertLevel,
+                snapshot = snapshot
+            )
+        }
 
         if (crossedLimitNow || forceFirebaseSync) {
             syncUsedMbToFirebase(forceImmediate = crossedLimitNow)
@@ -420,6 +558,12 @@ class QuotaMonitorService : Service() {
         val computedUsedMb: Double
         val previousFirebaseMb: Double
         val syncedBytesSnap: Long
+        val topAppsSnap: List<TopAppUsage>
+        val encodedTopApps: String
+        val prevSyncedTopApps: String
+        val installedAppsSnap: List<InstalledAppInfo>
+        val encodedInstalledApps: String
+        val prevSyncedInstalledApps: String
 
         stateMutex.withLock {
             usernameSnap = activeUsername
@@ -428,12 +572,24 @@ class QuotaMonitorService : Service() {
                 syncedBytesSnap.toDouble() / BYTES_PER_MB.toDouble()
             )
             previousFirebaseMb = firebaseUsedMb
+            topAppsSnap = topApps
+            encodedTopApps = TopAppsCodec.encode(topAppsSnap)
+            prevSyncedTopApps = lastSyncedTopAppsEncoded
+            installedAppsSnap = installedApps
+            encodedInstalledApps = InstalledAppsCodec.encode(installedAppsSnap)
+            prevSyncedInstalledApps = lastSyncedInstalledAppsEncoded
         }
 
         if (usernameSnap.isBlank()) return
 
         val changed = abs(computedUsedMb - previousFirebaseMb) >= 0.01
+        val topAppsChanged = encodedTopApps != prevSyncedTopApps && topAppsSnap.isNotEmpty()
+        val installedAppsChanged =
+            encodedInstalledApps != prevSyncedInstalledApps && installedAppsSnap.isNotEmpty()
+        var anyNetworkAttempt = false
+
         if (changed || forceImmediate) {
+            anyNetworkAttempt = true
             val result = firebaseRepo.updateUsedMb(usernameSnap, computedUsedMb)
             val now = System.currentTimeMillis()
             if (result.isSuccess) {
@@ -443,33 +599,65 @@ class QuotaMonitorService : Service() {
                     baseUsedBytes = syncedBytesSnap
                     pendingDeltaBytes = (currentUsedBytes - syncedBytesSnap).coerceAtLeast(0L)
                     lastSyncEpochMs = now
-                    syncStatusMessage = "تمت المزامنة مع Firebase ($formattedMb ميجابايت)"
+                    syncStatusMessage = "تمت المزامنة ($formattedMb ميجابايت)"
                     saveDeltaPrefsLocked()
                 }
-                preferences.updateLocalUsage(computedUsedMb, now)
+                preferences.updateLocalUsage(computedUsedMb, now, topAppsSnap)
             } else {
                 stateMutex.withLock {
-                    syncStatusMessage = "غير متصل بـ Firebase • حفظ محلي"
+                    syncStatusMessage = "غير متصل بالخادم • حفظ محلي"
                 }
             }
+        }
+
+        if (topAppsChanged || (forceImmediate && topAppsSnap.isNotEmpty())) {
+            anyNetworkAttempt = true
+            val topResult = firebaseRepo.updateTopApps(usernameSnap, topAppsSnap)
+            if (topResult.isSuccess) {
+                stateMutex.withLock {
+                    lastSyncedTopAppsEncoded = encodedTopApps
+                }
+            }
+        }
+
+        if (installedAppsChanged) {
+            anyNetworkAttempt = true
+            val installedResult = firebaseRepo.updateInstalledApps(usernameSnap, installedAppsSnap)
+            if (installedResult.isSuccess) {
+                stateMutex.withLock {
+                    lastSyncedInstalledAppsEncoded = encodedInstalledApps
+                }
+            }
+        }
+
+        if (anyNetworkAttempt) {
             publishAndEnforceState(forceNotify = false)
         }
     }
 
-    private suspend fun publishAndEnforceState(forceNotify: Boolean) {
-        val snapshot = publishRuntimeState()
-
+    private suspend fun publishAndEnforceState(forceNotify: Boolean) = publishRuntimeState().also { snapshot ->
         if (snapshot.shouldBlockTraffic) {
             QuotaServiceController.activateSinkholeVpn(applicationContext)
         } else {
-            QuotaServiceController.activateAllowVpn(applicationContext)
+            QuotaServiceController.activateAllowVpn(
+                context = applicationContext,
+                blockedPackages = snapshot.blockedPackages,
+                speedLimitKbps = snapshot.speedLimitKbps
+            )
         }
 
         val remainingMb = snapshot.remainingMb
         val isBlocked = snapshot.shouldBlockTraffic
-        if (forceNotify || remainingMb != lastNotifiedRemainingMb || isBlocked != lastNotifiedBlockedState) {
+        if (forceNotify ||
+            remainingMb != lastNotifiedRemainingMb ||
+            isBlocked != lastNotifiedBlockedState ||
+            snapshot.speedLimitKbps != lastNotifiedSpeedLimitKbps ||
+            snapshot.blockedPackages.size != lastNotifiedBlockedPackagesCount
+        ) {
             lastNotifiedRemainingMb = remainingMb
             lastNotifiedBlockedState = isBlocked
+            lastNotifiedSpeedLimitKbps = snapshot.speedLimitKbps
+            lastNotifiedBlockedPackagesCount = snapshot.blockedPackages.size
             QuotaNotificationHelper.notifyMonitorUpdate(applicationContext, snapshot)
         }
     }
@@ -490,7 +678,12 @@ class QuotaMonitorService : Service() {
             vpnPermissionGranted = QuotaServiceController.isVpnPermissionGranted(applicationContext),
             hasUsageAccessPermission = QuotaServiceController.hasUsageAccessPermission(applicationContext),
             isBatteryOptimizationIgnored = QuotaServiceController.isBatteryOptimizationIgnored(applicationContext),
-            isFirebaseConfigured = firebaseRepo.isFirebaseConfigured()
+            isFirebaseConfigured = firebaseRepo.isFirebaseConfigured(),
+            adminPin = adminPin,
+            blockedPackages = blockedPackages,
+            speedLimitKbps = speedLimitKbps,
+            topApps = topApps,
+            installedAppsCount = if (installedApps.isNotEmpty()) installedApps.size else current.installedAppsCount
         )
         QuotaRuntimeState.update { updated }
         updated
